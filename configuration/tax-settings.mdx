@@ -1,0 +1,538 @@
+---
+title: Tax settings
+description: Configure tax jurisdictions, PAYE calculations, VAT, and tax tables in ShelfWise
+---
+
+## Overview
+
+ShelfWise provides comprehensive tax management for both **employee payroll taxes (PAYE)** and **sales taxes (VAT)**. The system supports multiple tax jurisdictions, date-aware tax law transitions, and automatic relief calculations.
+
+## Tax architecture
+
+ShelfWise uses a flexible tax calculation system:
+
+- **Tax Tables**: Define progressive tax brackets for income tax
+- **Tax Bands**: Individual brackets within a tax table (e.g., 0-300k at 7%)
+- **Tax Reliefs**: Deductions like CRA, rent relief, pension
+- **Tax Jurisdictions**: Geographic regions with specific tax rules
+- **Shop Tax Settings**: Per-shop configuration for payroll and sales tax
+
+## Tax jurisdictions
+
+Tax jurisdictions define the geographic scope of tax rules:
+
+```php
+class TaxJurisdiction extends Model
+{
+    protected $fillable = [
+        'name',              // e.g., "Nigeria - Federal"
+        'code',              // e.g., "NG-FED"
+        'country_code',      // e.g., "NG"
+        'state_province',    // e.g., "Lagos"
+        'city',
+        'effective_from',
+        'effective_to',
+        'is_active',
+    ];
+}
+```
+
+### Creating a jurisdiction
+
+```php
+$jurisdiction = TaxJurisdiction::create([
+    'name' => 'Nigeria - Federal',
+    'code' => 'NG-FED',
+    'country_code' => 'NG',
+    'effective_from' => '2020-01-01',
+    'is_active' => true,
+]);
+```
+
+## Tax tables
+
+Tax tables contain progressive tax bands and relief configurations:
+
+```php
+class TaxTable extends Model
+{
+    protected $fillable = [
+        'tenant_id',                  // null for system tables
+        'name',                       // e.g., "PITA 2011", "NTA 2025"
+        'description',
+        'jurisdiction',               // e.g., "NG"
+        'effective_year',
+        'effective_from',             // Date tax law takes effect
+        'effective_to',               // Optional end date
+        'tax_law_reference',          // e.g., "PITA_2011", "NTA_2025"
+        'has_low_income_exemption',
+        'low_income_threshold',       // e.g., 800,000
+        'cra_applicable',             // Consolidated Relief Allowance
+        'minimum_tax_rate',
+        'is_system',                  // System vs tenant-specific
+        'is_active',
+    ];
+}
+```
+
+### Creating a tax table
+
+<Steps>
+  <Step title="Create the tax table">
+    ```php
+    $taxTable = TaxTable::create([
+        'tenant_id' => null,  // System table
+        'name' => 'Nigeria PITA 2011',
+        'description' => 'Personal Income Tax Act 2011',
+        'jurisdiction' => 'NG',
+        'effective_year' => 2011,
+        'effective_from' => '2011-01-01',
+        'effective_to' => '2025-12-31',
+        'tax_law_reference' => 'PITA_2011',
+        'has_low_income_exemption' => true,
+        'low_income_threshold' => 800000,
+        'cra_applicable' => true,
+        'minimum_tax_rate' => 0.5,
+        'is_system' => true,
+        'is_active' => true,
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Add tax bands">
+    ```php
+    $taxTable->bands()->createMany([
+        [
+            'band_order' => 1,
+            'min_amount' => 0,
+            'max_amount' => 300000,
+            'rate' => 7.0,
+            'cumulative_tax' => 0,
+        ],
+        [
+            'band_order' => 2,
+            'min_amount' => 300000,
+            'max_amount' => 600000,
+            'rate' => 11.0,
+            'cumulative_tax' => 21000,  // 7% of 300k
+        ],
+        [
+            'band_order' => 3,
+            'min_amount' => 600000,
+            'max_amount' => 1100000,
+            'rate' => 15.0,
+            'cumulative_tax' => 54000,  // Previous + 11% of 300k
+        ],
+        [
+            'band_order' => 4,
+            'min_amount' => 1100000,
+            'max_amount' => 1600000,
+            'rate' => 19.0,
+            'cumulative_tax' => 129000,
+        ],
+        [
+            'band_order' => 5,
+            'min_amount' => 1600000,
+            'max_amount' => 3200000,
+            'rate' => 21.0,
+            'cumulative_tax' => 224000,
+        ],
+        [
+            'band_order' => 6,
+            'min_amount' => 3200000,
+            'max_amount' => null,  // No upper limit
+            'rate' => 24.0,
+            'cumulative_tax' => 560000,
+        ],
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Configure tax reliefs">
+    ```php
+    $taxTable->reliefs()->createMany([
+        [
+            'code' => 'CRA',
+            'name' => 'Consolidated Relief Allowance',
+            'description' => 'Higher of 1% + ₦200k or 20% of gross income',
+            'is_automatic' => true,
+            'is_active' => true,
+        ],
+        [
+            'code' => 'PENSION',
+            'name' => 'Pension Contribution',
+            'calculation_method' => 'percentage',
+            'percentage' => 8.0,
+            'is_automatic' => true,
+            'is_active' => true,
+        ],
+    ]);
+    ```
+  </Step>
+</Steps>
+
+## Tax bands
+
+Tax bands define progressive tax brackets:
+
+```php
+class TaxBand extends Model
+{
+    protected $fillable = [
+        'tax_table_id',
+        'min_amount',      // Start of bracket
+        'max_amount',      // End of bracket (null = no limit)
+        'rate',            // Tax rate percentage
+        'cumulative_tax',  // Tax from previous bands
+        'band_order',      // Sort order
+    ];
+}
+```
+
+### Tax calculation
+
+Tax bands calculate tax for income in their range:
+
+```php
+public function calculateTaxForBand(float $taxableIncome): float
+{
+    if ($taxableIncome <= $this->min_amount) {
+        return 0;
+    }
+
+    $maxAmount = $this->max_amount ?? PHP_FLOAT_MAX;
+    $taxableInBand = min($taxableIncome, $maxAmount) - $this->min_amount;
+
+    return max(0, $taxableInBand) * ($this->rate / 100);
+}
+```
+
+## Shop tax settings
+
+Configure per-shop tax and payroll settings:
+
+```php
+class ShopTaxSetting extends Model
+{
+    protected $fillable = [
+        'shop_id',
+        'tenant_id',
+        'tax_jurisdiction_id',
+        'enable_tax_calculations',
+        'default_tax_handling',
+        'overtime_threshold_hours',
+        'overtime_multiplier',
+        'default_payroll_frequency',
+        'wage_advance_max_percentage',
+        'default_pension_enabled',
+        'default_nhf_enabled',
+        'default_nhis_enabled',
+    ];
+}
+```
+
+### Configuring shop tax settings
+
+<Steps>
+  <Step title="Link shop to tax jurisdiction">
+    ```php
+    $taxSettings = ShopTaxSetting::create([
+        'shop_id' => $shop->id,
+        'tenant_id' => $shop->tenant_id,
+        'tax_jurisdiction_id' => $jurisdiction->id,
+        'enable_tax_calculations' => true,
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Configure payroll defaults">
+    ```php
+    $taxSettings->update([
+        'default_payroll_frequency' => PayFrequency::MONTHLY,
+        'default_pension_enabled' => true,
+        'default_nhf_enabled' => true,
+        'default_nhis_enabled' => false,
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Set overtime rules">
+    ```php
+    $taxSettings->update([
+        'overtime_threshold_hours' => 40,
+        'overtime_multiplier' => 1.5,  // 150% of base rate
+    ]);
+    ```
+  </Step>
+  
+  <Step title="Configure wage advances">
+    ```php
+    $taxSettings->update([
+        'wage_advance_max_percentage' => 50,  // Max 50% of monthly salary
+    ]);
+    ```
+  </Step>
+</Steps>
+
+## PAYE calculation
+
+Use `TaxCalculationService` for employee tax calculations:
+
+```php
+use App\Services\TaxCalculationService;
+
+$taxService = app(TaxCalculationService::class);
+
+$result = $taxService->calculateMonthlyPAYE(
+    employee: $employee,
+    monthlyGrossIncome: 500000,
+    monthlyPreTaxDeductions: 40000,  // Pension
+    activeReliefCodes: [],
+    effectiveDate: now()
+);
+```
+
+### PAYE calculation result
+
+```php
+[
+    'tax' => 15833.33,                    // Monthly tax
+    'annual_tax' => 190000,               // Annual tax
+    'taxable_income' => 379166.67,        // Monthly taxable income
+    'annual_taxable_income' => 4550000,   // Annual taxable income
+    'total_reliefs' => 1450000,           // Total reliefs applied
+    'reliefs_applied' => [
+        [
+            'code' => 'CRA',
+            'name' => 'Consolidated Relief Allowance',
+            'amount' => 1200000,
+        ],
+        [
+            'code' => 'PENSION',
+            'name' => 'Pension Contribution',
+            'amount' => 250000,
+        ],
+    ],
+    'band_breakdown' => [
+        [
+            'band_order' => 1,
+            'min_amount' => 0,
+            'max_amount' => 300000,
+            'rate' => 7,
+            'tax_amount' => 21000,
+        ],
+        // ... more bands
+    ],
+    'is_exempt' => false,
+    'tax_law_version' => 'PITA_2011',
+    'effective_date' => '2026-03-03',
+]
+```
+
+## Date-aware tax calculations
+
+ShelfWise automatically selects the correct tax law based on the effective date:
+
+```php
+// Calculate tax as of December 2025 (uses PITA 2011)
+$result = $taxService->calculateMonthlyPAYE(
+    employee: $employee,
+    monthlyGrossIncome: 500000,
+    effectiveDate: Carbon::parse('2025-12-31')
+);
+// Result: ['tax_law_version' => 'PITA_2011']
+
+// Calculate tax as of January 2026 (uses NTA 2025)
+$result = $taxService->calculateMonthlyPAYE(
+    employee: $employee,
+    monthlyGrossIncome: 500000,
+    effectiveDate: Carbon::parse('2026-01-01')
+);
+// Result: ['tax_law_version' => 'NTA_2025']
+```
+
+<Info>
+The system automatically selects the active tax table based on `effective_from` and `effective_to` dates.
+</Info>
+
+## Tax reliefs
+
+Configure automatic and optional tax reliefs:
+
+### Consolidated Relief Allowance (CRA)
+
+Under PITA 2011, CRA is the higher of:
+- (a) 1% of gross income + ₦200,000
+- (b) 20% of gross income
+
+```php
+protected function calculatePITA2011CRA(float $grossIncome): float
+{
+    $optionA = ($grossIncome * 0.01) + 200000;
+    $optionB = $grossIncome * 0.20;
+
+    return max($optionA, $optionB);
+}
+```
+
+<Note>
+Under NTA 2025, CRA is replaced by itemized reliefs like rent relief.
+</Note>
+
+### Rent relief (NTA 2025)
+
+Employees can claim rent relief under the new tax law:
+
+```php
+$employeeTaxSetting = EmployeeTaxSetting::create([
+    'user_id' => $employee->id,
+    'tenant_id' => $tenant->id,
+    'annual_rent_paid' => 1200000,
+    'rent_proof_document_path' => '/storage/rent-agreements/emp-123.pdf',
+    'active_reliefs' => ['RENT_RELIEF'],
+]);
+```
+
+## Low income exemption
+
+Employees earning below the threshold are exempt:
+
+```php
+$taxTable->has_low_income_exemption = true;
+$taxTable->low_income_threshold = 800000;  // ₦800k annually
+$taxTable->save();
+
+if ($taxTable->isLowIncomeExempt($annualIncome)) {
+    return ['tax' => 0, 'is_exempt' => true];
+}
+```
+
+## VAT configuration
+
+Configure Value Added Tax at the shop level:
+
+```php
+$shop->vat_enabled = true;
+$shop->vat_rate = 7.5;  // 7.5%
+$shop->vat_inclusive = true;  // Prices include VAT
+$shop->save();
+```
+
+### VAT calculation
+
+```php
+// VAT-inclusive pricing
+$priceIncludingVAT = 1075;
+$vatRate = 7.5;
+
+$priceExcludingVAT = $priceIncludingVAT / (1 + ($vatRate / 100));
+// Result: ₦1,000
+
+$vatAmount = $priceIncludingVAT - $priceExcludingVAT;
+// Result: ₦75
+
+// VAT-exclusive pricing
+$priceExcludingVAT = 1000;
+$vatAmount = $priceExcludingVAT * ($vatRate / 100);
+// Result: ₦75
+
+$priceIncludingVAT = $priceExcludingVAT + $vatAmount;
+// Result: ₦1,075
+```
+
+## Employee tax settings
+
+Configure per-employee tax overrides:
+
+```php
+class EmployeeTaxSetting extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'tenant_id',
+        'is_tax_exempt',
+        'exemption_reason',
+        'exemption_start_date',
+        'exemption_end_date',
+        'annual_rent_paid',
+        'rent_proof_document_path',
+        'active_reliefs',  // JSON array of relief codes
+    ];
+}
+```
+
+### Tax exemptions
+
+```php
+$taxSettings = EmployeeTaxSetting::create([
+    'user_id' => $employee->id,
+    'tenant_id' => $tenant->id,
+    'is_tax_exempt' => true,
+    'exemption_reason' => 'Military personnel',
+    'exemption_start_date' => '2026-01-01',
+    'exemption_end_date' => '2026-12-31',
+]);
+
+// Check if currently exempt
+if ($taxSettings->isCurrentlyExempt()) {
+    return ['tax' => 0, 'is_exempt' => true];
+}
+```
+
+## Comparing tax laws
+
+Compare tax liability under different tax laws:
+
+```php
+$comparison = $taxService->compareTaxLaws(
+    annualSalary: 6000000,
+    tenantId: $tenant->id
+);
+
+// Result:
+[
+    'pita_2011' => [
+        'annual_tax' => 450000,
+        'monthly_tax' => 37500,
+        'tax_law_version' => 'PITA_2011',
+    ],
+    'nta_2025' => [
+        'annual_tax' => 480000,
+        'monthly_tax' => 40000,
+        'tax_law_version' => 'NTA_2025',
+    ],
+]
+```
+
+## Best practices
+
+<Warning>
+**Critical tax configuration checklist**:
+
+- [ ] Configure tax jurisdiction for each shop
+- [ ] Enable tax calculations in shop tax settings
+- [ ] Set up active tax table with correct effective dates
+- [ ] Configure all tax bands in order
+- [ ] Enable automatic reliefs (CRA, pension)
+- [ ] Test calculations with sample salaries
+- [ ] Verify low income exemption threshold
+- [ ] Document any custom tax rules
+</Warning>
+
+<Steps>
+  <Step title="Use TaxCalculationService for all PAYE">
+    Never calculate tax manually. Always use `TaxCalculationService::calculateMonthlyPAYE()` for consistent, date-aware calculations.
+  </Step>
+  
+  <Step title="Maintain tax table history">
+    When tax laws change, don't delete old tables. Set `effective_to` dates and create new tables. This ensures historical payroll accuracy.
+  </Step>
+  
+  <Step title="Test tax transitions">
+    When transitioning tax laws (e.g., PITA 2011 → NTA 2025), test calculations on both sides of the transition date.
+  </Step>
+  
+  <Step title="Cache tax calculations">
+    Tax bracket and relief queries are cached. Clear cache after updating tax tables using appropriate cache tags.
+  </Step>
+</Steps>

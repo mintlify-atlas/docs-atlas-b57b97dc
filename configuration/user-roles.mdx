@@ -1,0 +1,567 @@
+---
+title: User roles and permissions
+description: Configure the 8-level role hierarchy and policy-based authorization in ShelfWise
+---
+
+## Overview
+
+ShelfWise implements an **8-level role hierarchy** with granular permissions and policy-based authorization. Roles range from Cashier (level 30) to Super Admin (level 999), with each role having specific capabilities.
+
+## Role hierarchy
+
+The role system is defined in the `UserRole` enum:
+
+```php
+enum UserRole: string
+{
+    case SUPER_ADMIN = 'super_admin';        // Level 999
+    case OWNER = 'owner';                    // Level 100
+    case GENERAL_MANAGER = 'general_manager'; // Level 80
+    case STORE_MANAGER = 'store_manager';     // Level 60
+    case ASSISTANT_MANAGER = 'assistant_manager'; // Level 50
+    case SALES_REP = 'sales_rep';             // Level 40
+    case CASHIER = 'cashier';                 // Level 30
+    case INVENTORY_CLERK = 'inventory_clerk'; // Level 30
+}
+```
+
+### Role levels
+
+```
+Super Admin (999) >
+Owner (100) >
+General Manager (80) >
+Store Manager (60) >
+Assistant Manager (50) >
+Sales Rep (40) >
+Cashier & Inventory Clerk (30)
+```
+
+<Info>
+Higher level users can typically perform actions that lower level users can perform, plus additional privileges.
+</Info>
+
+## Role descriptions
+
+### Super Admin (level 999)
+
+<Accordion title="Super Admin capabilities">
+  **Scope**: Platform-wide access across all tenants
+  
+  **Responsibilities**:
+  - Platform administrator with full system access
+  - Manages all tenants, subscriptions, platform settings
+  - Complete visibility across the entire platform
+  - Can impersonate users for support purposes
+  
+  **Permissions**:
+  - `platform_admin`
+  - `manage_all_tenants`
+  - `manage_subscriptions`
+  - `manage_platform_settings`
+  - `view_platform_analytics`
+  - `manage_marketplace`
+  - `impersonate_users`
+  - All Owner permissions
+  
+  <Warning>
+  Super Admin role should only be assigned to platform operators, never to tenant users.
+  </Warning>
+</Accordion>
+
+### Owner (level 100)
+
+<Accordion title="Owner capabilities">
+  **Scope**: Full access within their tenant
+  
+  **Responsibilities**:
+  - Full system access for the organization
+  - Manages tenant settings, all stores, users, billing
+  - Complete visibility across the entire organization
+  
+  **Permissions**:
+  - `manage_tenant`
+  - `manage_stores`
+  - `manage_users`
+  - `view_all_reports`
+  - `view_financials`
+  - `view_profits`
+  - `view_costs`
+  - `manage_payroll`
+  - `approve_payroll`
+  - `manage_payroll_settings`
+  - All manager permissions
+</Accordion>
+
+### General Manager (level 80)
+
+<Accordion title="General Manager capabilities">
+  **Scope**: Multiple stores within tenant
+  
+  **Responsibilities**:
+  - Manages multiple stores
+  - Oversees store managers
+  - Handles cross-store reporting, inventory, and user management
+  
+  **Permissions**:
+  - `manage_stores`
+  - `manage_users`
+  - `view_reports`
+  - `manage_inventory`
+  - `manage_products`
+  - `manage_orders`
+  - `process_orders`
+  - `view_financials`
+  - `view_profits`
+  - `manage_payroll`
+  - `approve_payroll`
+  - `approve_timesheets`
+</Accordion>
+
+### Store Manager (level 60)
+
+<Accordion title="Store Manager capabilities">
+  **Scope**: Single store location
+  
+  **Responsibilities**:
+  - Manages a single store location
+  - Handles staff, inventory, products, orders
+  - Customer relationship management for that store
+  
+  **Permissions**:
+  - `manage_store_users`
+  - `view_store_reports`
+  - `manage_store_inventory`
+  - `manage_products`
+  - `process_orders`
+  - `manage_customers`
+  - `manage_purchase_orders`
+  - `receive_stock`
+  - `approve_timesheets`
+  - `view_payroll`
+  - `view_payroll_reports`
+</Accordion>
+
+### Assistant Manager (level 50)
+
+<Accordion title="Assistant Manager capabilities">
+  **Scope**: Single store, supporting Store Manager
+  
+  **Responsibilities**:
+  - Supports store manager with daily operations
+  - Can manage inventory, process orders, handle customer management tasks
+  
+  **Permissions**:
+  - `view_store_reports`
+  - `manage_store_inventory`
+  - `process_orders`
+  - `manage_customers`
+  - `approve_supplier_connections`
+  - `manage_purchase_orders`
+  - `receive_stock`
+  - `approve_timesheets`
+</Accordion>
+
+### Sales Rep (level 40)
+
+<Accordion title="Sales Representative capabilities">
+  **Scope**: Sales and customer-facing operations
+  
+  **Responsibilities**:
+  - Focuses on sales activities and customer acquisition
+  - Can view products and inventory to support sales efforts
+  
+  **Permissions**:
+  - `process_orders`
+  - `view_products`
+  - `manage_customers`
+  - `view_inventory`
+  - `view_timesheets`
+  - `manage_timesheets`
+</Accordion>
+
+### Cashier (level 30)
+
+<Accordion title="Cashier capabilities">
+  **Scope**: Point of sale operations
+  
+  **Responsibilities**:
+  - Processes customer sales transactions
+  - Handles basic customer inquiries
+  - Access to product information at checkout
+  
+  **Permissions**:
+  - `process_sales`
+  - `view_products`
+  - `basic_customer_info`
+  - `view_timesheets`
+  - `manage_timesheets`
+</Accordion>
+
+### Inventory Clerk (level 30)
+
+<Accordion title="Inventory Clerk capabilities">
+  **Scope**: Inventory and stock management
+  
+  **Responsibilities**:
+  - Manages stock levels
+  - Receives shipments
+  - Performs stock transfers
+  - Maintains accurate inventory records
+  
+  **Permissions**:
+  - `manage_store_inventory`
+  - `view_products`
+  - `receive_stock`
+  - `stock_transfers`
+  - `view_purchase_orders`
+  - `view_timesheets`
+  - `manage_timesheets`
+</Accordion>
+
+## Assigning roles
+
+### During user creation
+
+```php
+$user = User::create([
+    'first_name' => 'John',
+    'last_name' => 'Doe',
+    'email' => 'john@example.com',
+    'tenant_id' => $tenant->id,
+    'role' => UserRole::STORE_MANAGER,
+    'is_active' => true,
+    'password' => Hash::make('secure-password'),
+]);
+```
+
+### Updating user role
+
+```php
+$user->role = UserRole::ASSISTANT_MANAGER;
+$user->save();
+```
+
+### Assigning tenant owner
+
+```php
+$user->is_tenant_owner = true;
+$user->role = UserRole::OWNER;
+$user->save();
+```
+
+<Warning>
+Only one user per tenant should have `is_tenant_owner = true`. This is the primary account owner.
+</Warning>
+
+## Permission checking
+
+### Check specific permission
+
+```php
+if ($user->role->hasPermission('manage_products')) {
+    // User can manage products
+}
+
+// Alternative: use helper method
+if ($user->hasPermission('manage_products')) {
+    // User can manage products
+}
+```
+
+### Get all permissions for a role
+
+```php
+$permissions = $user->role->permissions();
+// Returns array of permission strings
+```
+
+### Check role level
+
+```php
+$level = $user->role->level();
+// Returns integer (30-999)
+
+if ($user->role->level() >= UserRole::STORE_MANAGER->level()) {
+    // User has manager-level access or higher
+}
+```
+
+## Policy-based authorization
+
+ShelfWise uses **Laravel Policies** for all authorization checks:
+
+### Policy structure
+
+```php
+class CustomerPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return $user->role->hasPermission('manage_customers');
+    }
+
+    public function view(User $user, Customer $customer): bool
+    {
+        // Verify tenant isolation
+        if ($user->tenant_id !== $customer->tenant_id) {
+            return false;
+        }
+
+        return $user->role->hasPermission('manage_customers');
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->role->hasPermission('manage_customers');
+    }
+
+    public function update(User $user, Customer $customer): bool
+    {
+        if ($user->tenant_id !== $customer->tenant_id) {
+            return false;
+        }
+
+        return $user->role->hasPermission('manage_customers');
+    }
+}
+```
+
+### Using policies in controllers
+
+```php
+public function store(StoreProductRequest $request)
+{
+    // Authorization happens in controller
+    Gate::authorize('create', Product::class);
+    
+    // Service handles business logic
+    $product = $this->productService->createProduct($request->validated());
+    
+    return redirect()->route('products.index');
+}
+```
+
+<Note>
+Form Requests always return `true` in `authorize()`. Authorization logic belongs in policies.
+</Note>
+
+## Multi-store access
+
+Certain roles can access multiple stores:
+
+```php
+if ($user->role->canAccessMultipleStores()) {
+    // User can view/manage multiple stores
+    $shops = Shop::query()
+        ->where('tenant_id', $user->tenant_id)
+        ->get();
+} else {
+    // User limited to assigned stores
+    $shops = $user->shops;
+}
+```
+
+### Roles with multi-store access
+
+- Super Admin
+- Owner
+- General Manager
+
+### Roles limited to assigned stores
+
+- Store Manager
+- Assistant Manager
+- Sales Rep
+- Cashier
+- Inventory Clerk
+
+## Role selection helpers
+
+### For tenant user management
+
+```php
+// Excludes Super Admin (tenant users only)
+$roles = UserRole::forSelect();
+
+// Returns:
+[
+    'owner' => 'Owner',
+    'general_manager' => 'General Manager',
+    'store_manager' => 'Store Manager',
+    // ...
+]
+```
+
+### For platform admin
+
+```php
+// Includes Super Admin
+$roles = UserRole::allForSelect();
+```
+
+### Get management roles
+
+```php
+$managementRoles = UserRole::managementRoles();
+// Returns: [OWNER, GENERAL_MANAGER, STORE_MANAGER, ASSISTANT_MANAGER]
+```
+
+## User activation and deactivation
+
+```php
+// Deactivate user (cannot login)
+$user->is_active = false;
+$user->save();
+
+// Reactivate user
+$user->is_active = true;
+$user->save();
+
+// Check status
+if ($user->is_active) {
+    // User can login and perform actions
+}
+```
+
+## Shop assignment
+
+Assign users to specific shops they can access:
+
+```php
+// Attach user to shop
+$shop->users()->attach($user->id, [
+    'tenant_id' => $tenant->id,
+]);
+
+// Detach user from shop
+$shop->users()->detach($user->id);
+
+// Get all shops for user
+$userShops = $user->shops;
+
+// Get all users for shop
+$shopUsers = $shop->users;
+```
+
+<Info>
+Owners and General Managers have access to all shops by default. Shop assignment is only enforced for Store Managers and below.
+</Info>
+
+## Checking tenant ownership
+
+```php
+if ($user->isTenantOwner()) {
+    // This is the primary account owner
+}
+
+if ($user->hasTenant()) {
+    // User belongs to a tenant
+}
+
+if ($user->canAccessTenant($tenantId)) {
+    // User can access the specified tenant
+}
+```
+
+## Permission categories
+
+### Core permissions
+
+| Permission | Roles | Description |
+|------------|-------|-------------|
+| `manage_tenant` | Owner | Tenant settings and billing |
+| `manage_stores` | Owner, General Manager | Create and configure shops |
+| `manage_users` | Owner, General Manager | Add and manage staff |
+| `manage_products` | Manager+ | Product catalog management |
+| `manage_inventory` | Manager+ | Stock level management |
+| `process_orders` | Manager+ | Order processing |
+| `manage_customers` | Manager+, Sales Rep | Customer data management |
+
+### Financial permissions
+
+| Permission | Roles | Description |
+|------------|-------|-------------|
+| `view_financials` | Owner, General Manager | Sales reports and revenue |
+| `view_profits` | Owner, General Manager | Profit margins and costs |
+| `view_costs` | Owner, General Manager | Purchase costs and expenses |
+
+### Payroll permissions
+
+| Permission | Roles | Description |
+|------------|-------|-------------|
+| `manage_payroll` | Owner, General Manager | Payroll processing |
+| `approve_payroll` | Owner, General Manager | Payroll approval |
+| `view_payroll` | Manager+ | View payroll data |
+| `approve_timesheets` | Manager+ | Approve staff timesheets |
+
+### Supplier network permissions
+
+| Permission | Roles | Description |
+|------------|-------|-------------|
+| `manage_supplier_profile` | Owner | Configure supplier profile |
+| `manage_supplier_catalog` | Owner, General Manager | Manage supplier products |
+| `approve_supplier_connections` | Manager+ | Approve buyer connections |
+| `manage_purchase_orders` | Manager+ | Create and manage POs |
+
+## Best practices
+
+<Steps>
+  <Step title="Use policy-based authorization">
+    Always use `Gate::authorize()` in controllers. Never check permissions directly in controllers or services.
+  </Step>
+  
+  <Step title="Verify tenant isolation in policies">
+    Every policy method must verify that `$user->tenant_id === $resource->tenant_id` before checking permissions.
+  </Step>
+  
+  <Step title="Assign minimum required role">
+    Give users the lowest role that allows them to perform their job duties. Avoid over-privileging.
+  </Step>
+  
+  <Step title="Review permissions regularly">
+    As roles evolve, review and update the permissions array in `UserRole` enum to ensure appropriate access control.
+  </Step>
+  
+  <Step title="Use shop assignment for store-level roles">
+    Store Managers and below should be assigned to specific shops using the `shop_user` pivot table.
+  </Step>
+</Steps>
+
+<Warning>
+**Security checklist for role implementation**:
+
+- [ ] All policies check tenant isolation first
+- [ ] Form Requests return `true` in `authorize()`
+- [ ] Controllers use `Gate::authorize()` before service calls
+- [ ] Permissions are checked via role, not hardcoded
+- [ ] Super Admin role is never assigned to tenant users
+- [ ] Owner role has `is_tenant_owner = true`
+- [ ] Inactive users cannot login or perform actions
+</Warning>
+
+## Frontend permission checks
+
+In React components, check permissions via the `auth` prop:
+
+```typescript
+import { PageProps } from '@/types';
+
+export default function ProductsIndex({ auth }: PageProps) {
+    const canCreate = auth.user.permissions.includes('manage_products');
+    
+    return (
+        <div>
+            {canCreate && (
+                <Button href={route('products.create')}>
+                    Create Product
+                </Button>
+            )}
+        </div>
+    );
+}
+```
+
+<Info>
+The `auth.user.permissions` array is automatically provided by Inertia.js and includes all permissions for the user's role.
+</Info>

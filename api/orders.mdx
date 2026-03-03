@@ -1,0 +1,581 @@
+---
+title: Orders API
+description: Create and manage customer orders with full lifecycle tracking in ShelfWise
+---
+
+## Overview
+
+The Orders API enables complete order management including creation, status updates, payment tracking, fulfillment, and refunds. All orders are tenant-isolated and enforce multi-level authorization.
+
+## Authentication
+
+All API requests must include a valid bearer token:
+
+```bash
+Authorization: Bearer {your-token}
+```
+
+## List all orders
+
+<CodeGroup>
+```bash GET /orders
+curl -X GET https://api.shelfwise.com/orders \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "data": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "order_number": "ORD-2024-00123",
+      "status": "confirmed",
+      "payment_status": "paid",
+      "total_amount": 299.98,
+      "subtotal": 279.98,
+      "tax_amount": 20.00,
+      "shipping_cost": 0.00,
+      "discount_amount": 0.00,
+      "items_count": 2,
+      "shop": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Main Store",
+        "slug": "main-store"
+      },
+      "customer": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": "john.doe@example.com"
+      },
+      "created_by": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "first_name": "Jane",
+        "last_name": "Smith"
+      },
+      "created_at": "2024-01-15T10:30:00Z",
+      "updated_at": "2024-01-15T11:00:00Z"
+    }
+  ],
+  "links": {
+    "first": "https://api.shelfwise.com/orders?page=1",
+    "last": "https://api.shelfwise.com/orders?page=8",
+    "prev": null,
+    "next": "https://api.shelfwise.com/orders?page=2"
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 8,
+    "per_page": 20,
+    "to": 20,
+    "total": 152
+  }
+}
+```
+</CodeGroup>
+
+<ResponseField name="data" type="array">
+  Array of order objects
+  
+  <Expandable title="Order object">
+    <ResponseField name="id" type="string (UUID)">
+      Unique order identifier
+    </ResponseField>
+    
+    <ResponseField name="order_number" type="string">
+      Human-readable order number
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Order status: `pending`, `confirmed`, `processing`, `packed`, `shipped`, `delivered`, `cancelled`, `refunded`
+    </ResponseField>
+    
+    <ResponseField name="payment_status" type="string">
+      Payment status: `unpaid`, `partial`, `paid`, `refunded`, `failed`
+    </ResponseField>
+    
+    <ResponseField name="total_amount" type="number">
+      Total order amount including taxes and shipping
+    </ResponseField>
+    
+    <ResponseField name="subtotal" type="number">
+      Subtotal before taxes and shipping
+    </ResponseField>
+    
+    <ResponseField name="tax_amount" type="number">
+      Total tax amount
+    </ResponseField>
+    
+    <ResponseField name="shipping_cost" type="number">
+      Shipping cost
+    </ResponseField>
+    
+    <ResponseField name="discount_amount" type="number">
+      Total discount applied
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get a single order
+
+<CodeGroup>
+```bash GET /orders/{id}
+curl -X GET https://api.shelfwise.com/orders/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "order_number": "ORD-2024-00123",
+  "status": "confirmed",
+  "payment_status": "paid",
+  "total_amount": 299.98,
+  "subtotal": 279.98,
+  "tax_amount": 20.00,
+  "shipping_cost": 0.00,
+  "discount_amount": 0.00,
+  "customer_notes": "Please deliver after 5 PM",
+  "internal_notes": "Priority customer",
+  "shipping_address": "123 Main St, New York, NY 10001",
+  "billing_address": "123 Main St, New York, NY 10001",
+  "tracking_number": null,
+  "carrier": null,
+  "shop": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "Main Store",
+    "slug": "main-store"
+  },
+  "customer": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john.doe@example.com"
+  },
+  "items": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "product_packaging_type_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "product_name": "Wireless Mouse",
+      "variant_name": "Black",
+      "sku": "WM-001-BLK",
+      "quantity": 2,
+      "package_quantity": null,
+      "unit_price": 29.99,
+      "discount_amount": 0.00,
+      "tax_amount": 4.28,
+      "subtotal": 59.98,
+      "total": 64.26,
+      "product_variant": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Black",
+        "sku": "WM-001-BLK",
+        "product": {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "name": "Wireless Mouse"
+        },
+        "inventory_locations": [
+          {
+            "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+            "quantity": 45,
+            "available_quantity": 40,
+            "location": {
+              "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+              "name": "Main Store"
+            }
+          }
+        ]
+      },
+      "packaging_type": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "unit",
+        "display_name": "Single Unit",
+        "units_per_package": 1
+      }
+    }
+  ],
+  "payments": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "amount": 299.98,
+      "payment_method": "credit_card",
+      "reference_number": "TXN-20240115-001",
+      "recorded_by": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "first_name": "Jane",
+        "last_name": "Smith"
+      },
+      "created_at": "2024-01-15T11:00:00Z"
+    }
+  ],
+  "created_by": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "first_name": "Jane",
+    "last_name": "Smith"
+  },
+  "confirmed_at": "2024-01-15T11:00:00Z",
+  "confirmed_by": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "packed_at": null,
+  "packed_by": null,
+  "shipped_at": null,
+  "shipped_by": null,
+  "delivered_at": null,
+  "delivered_by": null,
+  "cancelled_at": null,
+  "cancelled_by": null,
+  "refunded_at": null,
+  "refunded_by": null,
+  "created_at": "2024-01-15T10:30:00Z",
+  "updated_at": "2024-01-15T11:00:00Z"
+}
+```
+</CodeGroup>
+
+## Create an order
+
+<CodeGroup>
+```bash POST /orders
+curl -X POST https://api.shelfwise.com/orders \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "shop_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "customer_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "items": [
+      {
+        "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "quantity": 2,
+        "unit_price": 29.99
+      }
+    ],
+    "shipping_cost": 10.00,
+    "customer_notes": "Please deliver after 5 PM",
+    "internal_notes": "Priority customer",
+    "shipping_address": "123 Main St, New York, NY 10001",
+    "billing_address": "123 Main St, New York, NY 10001"
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "order_number": "ORD-2024-00124",
+  "status": "pending",
+  "payment_status": "unpaid",
+  "total_amount": 69.98,
+  "created_at": "2024-01-15T12:00:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="shop_id" type="string (UUID)" required>
+  ID of the shop for this order. Must belong to your tenant.
+</ParamField>
+
+<ParamField path="customer_id" type="string (UUID)">
+  ID of the customer placing the order. Must belong to your tenant. Optional for guest orders.
+</ParamField>
+
+<ParamField path="items" type="array" required>
+  Array of order items (minimum: 1)
+  
+  <Expandable title="Item fields">
+    <ParamField path="product_variant_id" type="string (UUID)" required>
+      ID of the product variant
+    </ParamField>
+    
+    <ParamField path="product_packaging_type_id" type="string (UUID)">
+      ID of the packaging type if ordering by package
+    </ParamField>
+    
+    <ParamField path="package_quantity" type="integer">
+      Quantity of packages (minimum: 1)
+    </ParamField>
+    
+    <ParamField path="quantity" type="integer" required>
+      Quantity in base units (minimum: 1)
+    </ParamField>
+    
+    <ParamField path="unit_price" type="number">
+      Override unit price (minimum: 0). If omitted, uses product's default price.
+    </ParamField>
+    
+    <ParamField path="discount_amount" type="number">
+      Discount amount for this item (minimum: 0)
+    </ParamField>
+    
+    <ParamField path="tax_amount" type="number">
+      Tax amount for this item (minimum: 0)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="shipping_cost" type="number">
+  Shipping cost (minimum: 0, default: 0)
+</ParamField>
+
+<ParamField path="customer_notes" type="string">
+  Notes from the customer (visible to customer)
+</ParamField>
+
+<ParamField path="internal_notes" type="string">
+  Internal notes (staff only)
+</ParamField>
+
+<ParamField path="shipping_address" type="string">
+  Shipping address for delivery
+</ParamField>
+
+<ParamField path="billing_address" type="string">
+  Billing address
+</ParamField>
+
+## Update an order
+
+<CodeGroup>
+```bash PUT /orders/{id}
+curl -X PUT https://api.shelfwise.com/orders/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "items": [
+      {
+        "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "quantity": 3,
+        "unit_price": 29.99
+      }
+    ],
+    "customer_notes": "Updated: Please call before delivery"
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "order_number": "ORD-2024-00123",
+  "status": "pending",
+  "total_amount": 89.97,
+  "updated_at": "2024-01-15T12:30:00Z"
+}
+```
+</CodeGroup>
+
+<Note>
+  **Note:** Orders can only be edited when in `pending` or `confirmed` status. All parameters are optional during update.
+</Note>
+
+## Update order status
+
+<CodeGroup>
+```bash POST /orders/{id}/status
+curl -X POST https://api.shelfwise.com/orders/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f/status \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "status": "confirmed"
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "order_number": "ORD-2024-00123",
+  "status": "confirmed",
+  "confirmed_at": "2024-01-15T13:00:00Z",
+  "confirmed_by": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="status" type="string" required>
+  New order status. Must be a valid transition from current status.
+  
+  Valid statuses: `pending`, `confirmed`, `processing`, `packed`, `shipped`, `delivered`, `cancelled`, `refunded`
+</ParamField>
+
+<ParamField path="tracking_number" type="string">
+  Tracking number (required when status is `shipped`)
+</ParamField>
+
+<ParamField path="carrier" type="string">
+  Shipping carrier name (optional for `shipped` status)
+</ParamField>
+
+<ParamField path="notes" type="string">
+  Additional notes for status change
+</ParamField>
+
+<ParamField path="reason" type="string">
+  Cancellation reason (required when status is `cancelled`)
+</ParamField>
+
+### Status transitions
+
+Valid status transitions:
+
+- `pending` → `confirmed`, `cancelled`
+- `confirmed` → `processing`, `cancelled`
+- `processing` → `packed`, `cancelled`
+- `packed` → `shipped`, `cancelled`
+- `shipped` → `delivered`
+- `delivered` → `refunded`
+- `cancelled` and `refunded` are final states
+
+## Update payment status
+
+<CodeGroup>
+```bash POST /orders/{id}/payment-status
+curl -X POST https://api.shelfwise.com/orders/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f/payment-status \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "payment_status": "paid",
+    "payment_method": "credit_card"
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "payment_status": "paid",
+  "updated_at": "2024-01-15T13:15:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="payment_status" type="string" required>
+  New payment status: `unpaid`, `partial`, `paid`, `refunded`, `failed`
+</ParamField>
+
+<ParamField path="payment_method" type="string">
+  Payment method used: `cash`, `credit_card`, `debit_card`, `bank_transfer`, `mobile_money`, etc.
+</ParamField>
+
+## Refund an order
+
+<CodeGroup>
+```bash POST /orders/{id}/refund
+curl -X POST https://api.shelfwise.com/orders/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f/refund \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "reason": "Customer requested refund due to defective product",
+    "restock_items": true
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "status": "refunded",
+  "payment_status": "refunded",
+  "refunded_at": "2024-01-15T14:00:00Z",
+  "refunded_by": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="reason" type="string" required>
+  Reason for refund (max 1000 characters)
+</ParamField>
+
+<ParamField path="restock_items" type="boolean" default="true">
+  Whether to restock items to inventory
+</ParamField>
+
+## Delete an order
+
+<CodeGroup>
+```bash DELETE /orders/{id}
+curl -X DELETE https://api.shelfwise.com/orders/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "message": "Order #ORD-2024-00123 deleted successfully."
+}
+```
+</CodeGroup>
+
+<Warning>
+  Only orders with `pending` status can be deleted. All other orders must be cancelled instead.
+</Warning>
+
+## Order statuses
+
+<ResponseField name="pending" type="string">
+  Order created, awaiting confirmation
+</ResponseField>
+
+<ResponseField name="confirmed" type="string">
+  Order confirmed, awaiting processing
+</ResponseField>
+
+<ResponseField name="processing" type="string">
+  Order is being prepared for fulfillment
+</ResponseField>
+
+<ResponseField name="packed" type="string">
+  Order has been packed and ready for shipment
+</ResponseField>
+
+<ResponseField name="shipped" type="string">
+  Order has been shipped to customer
+</ResponseField>
+
+<ResponseField name="delivered" type="string">
+  Order has been delivered to customer
+</ResponseField>
+
+<ResponseField name="cancelled" type="string">
+  Order has been cancelled (final state)
+</ResponseField>
+
+<ResponseField name="refunded" type="string">
+  Order has been refunded (final state)
+</ResponseField>
+
+## Payment statuses
+
+<ResponseField name="unpaid" type="string">
+  No payment received
+</ResponseField>
+
+<ResponseField name="partial" type="string">
+  Partial payment received
+</ResponseField>
+
+<ResponseField name="paid" type="string">
+  Payment completed
+</ResponseField>
+
+<ResponseField name="refunded" type="string">
+  Payment refunded to customer
+</ResponseField>
+
+<ResponseField name="failed" type="string">
+  Payment attempt failed
+</ResponseField>
+
+## Authorization
+
+All order endpoints enforce policy-based authorization based on your role level and shop assignments. Permissions cascade through the 8-level role hierarchy.

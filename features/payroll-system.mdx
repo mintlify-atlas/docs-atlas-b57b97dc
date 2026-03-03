@@ -1,0 +1,347 @@
+---
+title: Payroll system
+description: Automate payroll processing with tax calculations, wage advance management, and comprehensive payslip generation.
+---
+
+ShelfWise includes a comprehensive payroll system designed for Nigerian businesses. Process employee payroll with automatic tax calculations, manage wage advances, and generate detailed payslips with full compliance tracking.
+
+<Note>
+  ShelfWise uses the modern PayRunService with support for NTA 2025 tax regulations (effective January 1, 2026). The system automatically selects the correct tax law version based on the payment date.
+</Note>
+
+## Pay run workflow
+
+Process employee payroll through a structured workflow with review stages.
+
+<Steps>
+  <Step title="Create payroll period">
+    Define the pay period with start date, end date, and payment date. Select which shop location or process company-wide payroll.
+  </Step>
+  
+  <Step title="Calculate payroll">
+    System automatically calculates earnings, deductions, and taxes for all eligible employees. Review calculations before approval.
+  </Step>
+  
+  <Step title="Review payslips">
+    Verify each employee's payslip for accuracy. Make adjustments if needed before approval.
+  </Step>
+  
+  <Step title="Approve payroll">
+    Manager or owner approves the payroll. Pay runs including General Manager salaries require owner approval.
+  </Step>
+  
+  <Step title="Process payment">
+    Mark payroll as paid after transferring funds. System records wage advance repayments automatically.
+  </Step>
+</Steps>
+
+## Employee setup
+
+Configure payroll details for each employee.
+
+### Pay types
+
+ShelfWise supports multiple pay structures:
+
+<Tabs>
+  <Tab title="Salary">
+    Fixed monthly salary with overtime calculation.
+    
+    - **Monthly amount**: Base salary per month
+    - **Overtime**: Calculated based on hourly rate derived from salary
+    - **Standard hours**: 160 hours per month (8 hours × 20 working days)
+    - **Hourly rate**: Salary ÷ 160 for overtime calculations
+  </Tab>
+  
+  <Tab title="Hourly">
+    Pay based on hours worked.
+    
+    - **Hourly rate**: Pay per hour
+    - **Regular hours**: Standard working hours
+    - **Overtime hours**: Hours beyond standard with multiplier
+    - **Timesheet required**: Track actual hours worked
+  </Tab>
+  
+  <Tab title="Daily rate">
+    Pay per day worked.
+    
+    - **Daily rate**: Fixed pay per working day
+    - **8-hour day**: Standard day length
+    - **Overtime**: Hours beyond 8 hours per day
+    - **Flexible schedules**: Good for contract workers
+  </Tab>
+  
+  <Tab title="Commission-based">
+    Pay based on sales performance.
+    
+    - **Commission rate**: Percentage of sales
+    - **Base salary**: Optional minimum guarantee
+    - **Sales tracking**: Automatic from POS orders
+    - **Calculation**: Commission rate × total sales in period
+  </Tab>
+</Tabs>
+
+### Tax configuration
+
+Employee tax settings:
+
+<CardGroup cols={2}>
+  <Card title="Tax handling" icon="calculator">
+    Choose between shop-calculated taxes or employee-managed (when employee handles own taxes).
+  </Card>
+  
+  <Card title="Pension contributions" icon="piggy-bank">
+    Employee contribution rate (default 8%) and employer contribution rate (default 10%).
+  </Card>
+  
+  <Card title="NHF contribution" icon="home">
+    National Housing Fund contribution rate (typically 2.5% of gross pay).
+  </Card>
+  
+  <Card title="NHIS contribution" icon="heart">
+    National Health Insurance Scheme fixed monthly amount or percentage.
+  </Card>
+</CardGroup>
+
+## Earnings calculation
+
+Automatic calculation of all employee earnings.
+
+### Components
+
+Payroll earnings include:
+
+- **Basic salary**: Base pay according to pay type
+- **Regular hours pay**: Standard hours at normal rate (hourly/daily workers)
+- **Overtime pay**: Extra hours at overtime multiplier (typically 1.5x)
+- **Commission**: Sales-based earnings (if applicable)
+- **Bonuses**: One-time or recurring bonuses
+
+### Timesheet integration
+
+For hourly and daily workers:
+
+- Automatic timesheet summary for pay period
+- Regular hours vs. overtime hours calculation
+- Configurable overtime multiplier
+- Timesheet approval workflow
+- Manual adjustment capabilities
+
+## Deductions
+
+Automatic calculation of statutory and voluntary deductions.
+
+### Statutory deductions
+
+Required by law:
+
+<Tabs>
+  <Tab title="Income tax">
+    PAYE (Pay As You Earn) calculated using Nigerian tax law.
+    
+    - Progressive tax brackets
+    - Annual gross income calculation
+    - Monthly deduction (annual tax ÷ 12)
+    - Automatic tax relief application
+    - Consolidated Relief Allowance included
+    - Support for NTA 2025 regulations
+  </Tab>
+  
+  <Tab title="Pension">
+    Mandatory pension contributions.
+    
+    - **Employee**: 8% of monthly gross pay
+    - **Employer**: 10% of monthly gross pay
+    - Both calculated on same base
+    - Employer portion tracked separately
+    - Compliance with Pension Reform Act
+  </Tab>
+  
+  <Tab title="NHF">
+    National Housing Fund contribution.
+    
+    - Typically 2.5% of gross pay
+    - Configurable rate
+    - For employees earning above threshold
+    - Monthly deduction
+  </Tab>
+  
+  <Tab title="NHIS">
+    National Health Insurance Scheme.
+    
+    - Fixed monthly amount or percentage
+    - Configurable per employee
+    - Employee and employer portions
+    - Health coverage compliance
+  </Tab>
+</Tabs>
+
+### Other deductions
+
+Voluntary or custom deductions:
+
+- **Wage advances**: Automatic repayment deductions
+- **Loans**: Employee loan repayments
+- **Savings**: Cooperative or savings deductions
+- **Union dues**: Labor union contributions
+- **Other**: Custom deductions (fixed or percentage)
+
+<Warning>
+  Wage advance repayments are automatically calculated and deducted when payroll is marked as paid. Ensure wage advances are properly configured before processing payroll.
+</Warning>
+
+## Payslips
+
+Detailed breakdown of employee compensation.
+
+### Payslip contents
+
+Each payslip includes:
+
+**Earnings section:**
+- Basic salary
+- Regular hours and pay
+- Overtime hours and pay  
+- Commission earnings
+- Bonuses and allowances
+- **Gross pay total**
+
+**Deductions section:**
+- Income tax (PAYE)
+- Pension (employee contribution)
+- NHF contribution
+- NHIS contribution
+- Wage advance repayment
+- Other deductions
+- **Total deductions**
+
+**Summary:**
+- Gross pay
+- Total deductions
+- **Net pay** (take-home amount)
+- Employer pension contribution (for information)
+
+### Payslip generation
+
+Payslips are automatically generated:
+
+- Created during payroll calculation
+- PDF export available
+- Email delivery to employees
+- Employee portal access
+- Historical payslip archive
+
+## Wage advances
+
+Manage employee salary advances with automatic repayment.
+
+### Request and approval
+
+<Steps>
+  <Step title="Employee requests advance">
+    Employee submits wage advance request with amount and reason. Specify number of installments for repayment.
+  </Step>
+  
+  <Step title="Manager reviews request">
+    Manager or owner reviews request. System shows employee's repayment capacity and existing obligations.
+  </Step>
+  
+  <Step title="Approve or decline">
+    Approve with repayment schedule or decline with reason. Approved advances become active immediately.
+  </Step>
+  
+  <Step title="Automatic repayment">
+    Installment amount automatically deducted from each payslip until fully repaid.
+  </Step>
+</Steps>
+
+### Repayment tracking
+
+Wage advance management:
+
+- **Outstanding balance**: Current amount owed
+- **Installment amount**: Deduction per pay period
+- **Remaining installments**: Payments left
+- **Repayment history**: Record of each deduction
+- **Early payoff**: Option to repay in full
+
+<Info>
+  Multiple active wage advances are supported. The system deducts all installments from each payslip, ensuring employees stay within their repayment capacity.
+</Info>
+
+## Payroll reports
+
+Comprehensive reporting for payroll management and compliance.
+
+### Standard reports
+
+<CardGroup cols={2}>
+  <Card title="Payroll summary" icon="file-invoice-dollar">
+    Total gross pay, deductions, and net pay for the period. Employee count and average pay statistics.
+  </Card>
+  
+  <Card title="Tax summary" icon="receipt">
+    Total PAYE tax collected. Breakdown by employee and tax bracket. Monthly and annual tax reports.
+  </Card>
+  
+  <Card title="Pension report" icon="chart-pie">
+    Employee and employer pension contributions. Total pension remittance required. Export for PFA submission.
+  </Card>
+  
+  <Card title="Deductions report" icon="minus-circle">
+    All deductions by type (statutory, voluntary, wage advances). Reconciliation totals for remittance.
+  </Card>
+</CardGroup>
+
+### Export formats
+
+Payroll reports can be exported:
+
+- **PDF**: Formatted reports for printing and filing
+- **Excel**: Spreadsheet format for analysis
+- **CSV**: Data export for accounting systems
+- **NIBSS format**: Ready for bank submission
+- **Custom formats**: Configure for your bank or processor
+
+## Payroll compliance
+
+Stay compliant with Nigerian labor and tax regulations.
+
+### Tax compliance
+
+- **Automatic tax law selection**: Uses correct tax brackets for payment date
+- **NTA 2025 support**: Automatically applies new tax law from January 1, 2026
+- **Annual tax reconciliation**: Year-to-date calculations for accurate PAYE
+- **Tax relief**: Automatic application of consolidated relief allowance
+- **FIRS filing**: Generate TCC and tax remittance reports
+
+### Statutory remittances
+
+Track required payments:
+
+- **PAYE**: Monthly income tax remittance
+- **Pension**: Monthly PFA contributions
+- **NHF**: National Housing Fund payments
+- **NHIS**: Health insurance remittance
+- **ITF**: Industrial Training Fund (1% of payroll)
+
+### Audit trail
+
+Complete payroll history:
+
+- All payroll calculations logged
+- Approval workflow tracked
+- Payment records maintained
+- Adjustments documented
+- User actions timestamped
+
+## Payroll permissions
+
+Control access to payroll functions:
+
+- **Process payroll**: Calculate employee payslips
+- **Approve payroll**: Authorize payment
+- **View payroll**: Access payroll reports
+- **Manage employees**: Edit payroll configurations
+- **Approve wage advances**: Review and approve advance requests
+- **Export reports**: Download payroll data

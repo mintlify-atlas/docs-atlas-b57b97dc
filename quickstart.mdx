@@ -1,80 +1,524 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start guide
+description: Get started with ShelfWise in minutes - from account setup to your first sale
 ---
 
-## Get started in three steps
+# Quick start guide
 
-Get your documentation site running locally and make your first customization.
+This guide will walk you through the essential steps to get started with ShelfWise, from creating your account to completing your first POS sale.
 
-### Step 1: Set up your local environment
+<Note>
+This guide assumes you have ShelfWise already installed and running. If not, see the [Installation guide](/installation) first.
+</Note>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Before you begin
+
+Make sure you have:
+- A running ShelfWise instance (local or hosted)
+- Admin access to create your tenant account
+- Basic information about your business (name, email, phone)
+
+## Step 1: Create your tenant account
+
+<Steps>
+  <Step title="Register as a new tenant">
+    Navigate to the registration page and create your tenant account:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```bash
+    # Access the registration endpoint
+    https://your-shelfwise-instance.com/register
+    ```
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    Provide:
+    - Business name
+    - Owner email
+    - Password (minimum 8 characters)
+    - Business type (retail, restaurant, pharmacy, etc.)
+  </Step>
+  
+  <Step title="Verify your email">
+    Check your inbox for the verification email and click the confirmation link.
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <Note>
+    If using the `log` mail driver in development, check `storage/logs/laravel.log` for the verification link.
+    </Note>
+  </Step>
+  
+  <Step title="Complete your profile">
+    After verification, log in and complete your business profile:
+    - Business address and phone
+    - Logo upload
+    - Timezone and locale preferences
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Step 2: Create your first shop
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Navigate to shops">
+    From the dashboard, click **Shops** in the sidebar, then **Create Shop**.
+  </Step>
+  
+  <Step title="Configure shop details">
+    Fill in the shop creation form:
+    
+    ```typescript
+    {
+      name: "Main Store",
+      shop_type: "retail", // retail, restaurant, pharmacy, generic
+      currency: "USD",
+      currency_symbol: "$",
+      currency_decimals: 2,
+      inventory_model: "fifo", // fifo, lifo, average
+      vat_enabled: true,
+      vat_rate: 7.5, // Your local tax rate
+      vat_inclusive: false // Whether prices include VAT
+    }
+    ```
+  </Step>
+  
+  <Step title="Set up shop configuration">
+    ShelfWise automatically configures shop-specific settings based on the shop type:
+    
+    - **Retail**: Product categories, packaging types, barcode support
+    - **Restaurant**: Table management, menu modifiers, kitchen display
+    - **Pharmacy**: Batch tracking, expiry alerts, regulatory fields
+    - **Generic**: Basic product management
+  </Step>
+</Steps>
 
-### Step 3: Go live
+<Note>
+Each tenant can create multiple shops. The maximum number depends on your subscription plan (`max_shops` attribute on the tenant model).
+</Note>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Step 3: Add product categories
+
+Organize your inventory with categories:
+
+<Steps>
+  <Step title="Create categories">
+    Navigate to **Products** → **Categories** → **Create Category**:
+    
+    ```typescript
+    {
+      name: "Electronics",
+      description: "Electronic devices and accessories",
+      display_order: 1,
+      is_active: true
+    }
+    ```
+  </Step>
+  
+  <Step title="Add subcategories (optional)">
+    Create nested categories for better organization:
+    
+    - Electronics
+      - Smartphones
+      - Laptops
+      - Accessories
+  </Step>
+</Steps>
+
+## Step 4: Add your first product
+
+<Steps>
+  <Step title="Navigate to products">
+    Go to **Products** → **Create Product**
+  </Step>
+  
+  <Step title="Fill product details">
+    Basic product information:
+    
+    ```typescript
+    {
+      name: "iPhone 15 Pro",
+      category_id: "electronics-category-uuid",
+      product_type_slug: "standard-product",
+      description: "Latest iPhone with A17 Pro chip",
+      sku: "IPH15PRO",
+      barcode: "194253397175",
+      price: 999.00,
+      cost_price: 750.00,
+      track_stock: true,
+      is_taxable: true,
+      is_active: true
+    }
+    ```
+  </Step>
+  
+  <Step title="Add variants (optional)">
+    If your product has variations (size, color, etc.):
+    
+    ```typescript
+    has_variants: true,
+    variants: [
+      {
+        name: "128GB - Black",
+        sku: "IPH15PRO-128-BLK",
+        price: 999.00,
+        attributes: { storage: "128GB", color: "Black" }
+      },
+      {
+        name: "256GB - Black",
+        sku: "IPH15PRO-256-BLK",
+        price: 1099.00,
+        attributes: { storage: "256GB", color: "Black" }
+      }
+    ]
+    ```
+  </Step>
+  
+  <Step title="Set up packaging types">
+    For retail businesses selling in different package sizes:
+    
+    ```typescript
+    packaging_types: [
+      {
+        name: "Loose",
+        display_name: "Unit",
+        units_per_package: 1,
+        is_base_unit: true,
+        price: 999.00
+      },
+      {
+        name: "Box",
+        display_name: "Box of 10",
+        units_per_package: 10,
+        is_sealed_package: true,
+        price: 9500.00, // Bulk discount
+        breaks_into_packaging_type_id: "loose-uuid"
+      }
+    ]
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+Products with `has_variants: true` must have at least one variant. The variant holds the SKU, price, and stock information.
+</Warning>
+
+## Step 5: Set initial stock levels
+
+<Steps>
+  <Step title="Navigate to stock adjustments">
+    Go to **Inventory** → **Stock Movements** → **Adjust Stock**
+  </Step>
+  
+  <Step title="Add initial stock">
+    Select your product variant and add opening stock:
+    
+    ```typescript
+    {
+      product_variant_id: "variant-uuid",
+      quantity: 100,
+      movement_type: "adjustment",
+      reason: "Opening stock",
+      notes: "Initial inventory count"
+    }
+    ```
+    
+    This creates an auditable stock movement record:
+    
+    ```php
+    // app/Services/StockMovementService.php:adjustStock()
+    StockMovement::query()->create([
+        'tenant_id' => $variant->product->tenant_id,
+        'product_variant_id' => $variant->id,
+        'movement_type' => 'adjustment',
+        'quantity' => $quantity,
+        'created_by' => auth()->id(),
+        // ... additional fields
+    ]);
+    ```
+  </Step>
+</Steps>
+
+<Note>
+All stock changes in ShelfWise go through the `StockMovementService` to maintain a complete audit trail. Never update stock quantities directly on the model.
+</Note>
+
+## Step 6: Create a customer (optional)
+
+Add customers for tracking sales and managing credit:
+
+<Steps>
+  <Step title="Add new customer">
+    Navigate to **Customers** → **Create Customer**:
+    
+    ```typescript
+    {
+      name: "John Doe",
+      email: "john@example.com",
+      phone: "+1234567890",
+      credit_limit: 5000.00,
+      allow_credit: true,
+      is_active: true
+    }
+    ```
+  </Step>
+  
+  <Step title="Add customer address (optional)">
+    For delivery and invoicing:
+    
+    ```typescript
+    {
+      address_type: "shipping", // shipping, billing
+      address_line1: "123 Main St",
+      city: "New York",
+      state: "NY",
+      postal_code: "10001",
+      country: "United States"
+    }
+    ```
+  </Step>
+</Steps>
+
+## Step 7: Make your first POS sale
+
+Now let's complete a sale using the Point of Sale system:
+
+<Steps>
+  <Step title="Open the POS">
+    Navigate to **POS** → Select your shop
+    
+    ```bash
+    Route: /pos/{shop}
+    Controller: POSController@index
+    ```
+  </Step>
+  
+  <Step title="Add items to cart">
+    Search for products by name, SKU, or barcode:
+    
+    - Scan barcode or type product name
+    - Select packaging type (unit, box, etc.)
+    - Adjust quantity
+    - Add more items as needed
+    
+    The cart automatically calculates:
+    - Subtotal
+    - VAT/tax (if enabled)
+    - Total amount
+  </Step>
+  
+  <Step title="Select customer (optional)">
+    Search and select an existing customer or continue as a walk-in sale.
+  </Step>
+  
+  <Step title="Choose payment method">
+    Select payment method:
+    
+    ```typescript
+    enum PaymentMethod {
+      CASH = "cash",
+      CARD = "card",
+      BANK_TRANSFER = "bank_transfer",
+      MOBILE_MONEY = "mobile_money",
+      CREDIT = "credit", // Customer credit account
+      CRYPTO = "crypto"
+    }
+    ```
+  </Step>
+  
+  <Step title="Complete the sale">
+    Click **Complete Sale** to process:
+    
+    ```php
+    // app/Services/POSService.php handles:
+    // 1. Create order with status COMPLETED
+    // 2. Deduct stock via StockMovementService
+    // 3. Record payment
+    // 4. Generate receipt
+    // 5. Update customer credit (if applicable)
+    ```
+    
+    The system:
+    - Creates an order record
+    - Deducts stock automatically
+    - Generates a receipt
+    - Updates customer credit balance (if paying with credit)
+  </Step>
+  
+  <Step title="Print receipt">
+    View and print the receipt or email it to the customer.
+  </Step>
+</Steps>
+
+<Note>
+The POS system works offline! Sales are queued locally and synced when the connection is restored.
+</Note>
+
+## Step 8: Hold and retrieve sales
+
+For busy environments, you can hold sales and retrieve them later:
+
+<Steps>
+  <Step title="Hold a sale">
+    Click **Hold Sale** to save the cart:
+    
+    ```php
+    // Creates a HeldSale record
+    Route::post('/pos/{shop}/hold', [POSController::class, 'holdSale']);
+    ```
+  </Step>
+  
+  <Step title="View held sales">
+    Click **Held Sales** to see all pending transactions.
+  </Step>
+  
+  <Step title="Retrieve a held sale">
+    Select a held sale to restore it to the cart and complete the transaction.
+  </Step>
+</Steps>
+
+## Step 9: View reports and analytics
+
+Monitor your business performance:
+
+<Steps>
+  <Step title="Dashboard overview">
+    The main dashboard shows:
+    - Today's sales summary
+    - Best-selling products
+    - Low stock alerts
+    - Recent orders
+  </Step>
+  
+  <Step title="Sales reports">
+    Navigate to **Reports** → **Sales** for detailed analysis:
+    - Sales by period (daily, weekly, monthly)
+    - Sales by product category
+    - Sales by payment method
+    - Profit margins
+  </Step>
+  
+  <Step title="Inventory reports">
+    View stock levels, movements, and reorder alerts:
+    - Current stock by product
+    - Stock movement history
+    - Products below reorder level
+    - Expiring items (for pharmacy)
+  </Step>
+  
+  <Step title="Export data">
+    All reports can be exported to Excel or PDF:
+    
+    ```php
+    // Export uses Maatwebsite/Excel
+    Route::get('/reports/sales/export', [ReportsController::class, 'exportSales']);
+    ```
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Product management" icon="box" href="/features/inventory-management">
+    Product variants, categories, and templates
+  </Card>
+  <Card title="Inventory management" icon="warehouse" href="/advanced/stock-movements">
+    Stock tracking, transfers, and stock takes
+  </Card>
+  <Card title="Order management" icon="shopping-cart" href="/features/orders-and-sales">
+    Returns, refunds, and order fulfillment
+  </Card>
+  <Card title="Storefront setup" icon="store" href="/features/storefront">
+    Enable e-commerce and configure your online store
+  </Card>
+  <Card title="Staff management" icon="users" href="/configuration/user-roles">
+    Add staff, set roles, and manage permissions
+  </Card>
+  <Card title="Payroll system" icon="money-bill" href="/features/payroll-system">
+    Set up payroll, tax settings, and wage advances
+  </Card>
 </CardGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+## Common tasks
+
+### Add multiple products quickly
+
+Use product templates to speed up inventory setup:
+
+```php
+// Available templates created by Super Admin
+Route::get('/product-templates/available', [ProductTemplateController::class, 'available']);
+
+// Create product from template
+Route::post('/product-templates/{template}/shops/{shop}/create-product');
+```
+
+### Generate barcodes
+
+Generate EAN-13 barcodes for products without them:
+
+```php
+Route::post('/variants/{variant}/generate-barcode', 
+  [ProductVariantController::class, 'generateBarcode']);
+```
+
+### Set reorder alerts
+
+Configure automatic low-stock notifications:
+
+```typescript
+{
+  reorder_level: 10, // Alert when stock falls below 10 units
+  reorder_quantity: 50 // Suggested reorder amount
+}
+```
+
+### Enable storefront
+
+Turn on e-commerce for a shop:
+
+```php
+$shop->update([
+    'storefront_enabled' => true,
+    'storefront_settings' => [
+        'hero_title' => 'Welcome to our store',
+        'primary_color' => '#3B82F6',
+        'payment_methods' => ['paystack', 'flutterwave'],
+        // ... more settings
+    ]
+]);
+```
+
+## Troubleshooting
+
+### Stock not deducting after sale
+
+Ensure the product has `track_stock: true` and the variant is active:
+
+```php
+// app/Models/Product.php:88
+'track_stock' => 'boolean',
+
+// app/Services/StockMovementService.php handles deductions
+```
+
+### Barcode not scanning
+
+Check that:
+1. Barcode format matches your scanner (EAN-13, UPC-A, etc.)
+2. Product variant has a barcode value
+3. Camera permissions granted (for HTML5 scanner)
+
+### POS not loading products
+
+Verify:
+1. Shop is active: `$shop->is_active === true`
+2. Products are active: `$product->is_active === true`
+3. Products belong to the selected shop: `$product->shop_id === $shop->id`
+
+<Warning>
+All queries are automatically scoped by `tenant_id`. If you don't see data, verify you're logged in as the correct tenant user.
+</Warning>
+
+## Getting help
+
+If you need assistance:
+
+- Check the [API Reference](/api/authentication) for detailed endpoint documentation
+- Review the [Multi-tenancy guide](/configuration/multi-tenancy) to understand system design
+- Visit the GitHub repository to report issues
+- Join the Discord community for real-time support

@@ -1,0 +1,449 @@
+---
+title: Shops and locations
+description: Configure retail shops, warehouses, and inventory locations in ShelfWise
+---
+
+## Overview
+
+ShelfWise supports **multi-shop operations** where each tenant can manage multiple retail locations, warehouses, or distribution centers. Each shop can have its own inventory model, currency, tax settings, and configuration.
+
+## Shop model
+
+The `Shop` model represents a physical or virtual location where business operations occur:
+
+```php
+class Shop extends Model
+{
+    protected $fillable = [
+        'tenant_id',
+        'shop_type_id',
+        'name',
+        'slug',
+        'config',
+        'inventory_model',
+        'address',
+        'city',
+        'state',
+        'country',
+        'phone',
+        'email',
+        'is_active',
+        'storefront_enabled',
+        'storefront_settings',
+        'allow_retail_sales',
+        'shop_offering_type',
+        'currency',
+        'currency_symbol',
+        'currency_decimals',
+        'vat_enabled',
+        'vat_rate',
+        'vat_inclusive',
+    ];
+}
+```
+
+## Creating a shop
+
+<Steps>
+  <Step title="Choose shop type">
+    Select a shop type that defines default configuration and behavior:
+    
+    ```php
+    $shopType = ShopType::query()
+        ->accessibleTo(auth()->user()->tenant_id)
+        ->where('slug', 'retail-store')
+        ->firstOrFail();
+    ```
+    
+    Shop types are either system-provided or tenant-specific custom types.
+  </Step>
+  
+  <Step title="Configure shop details">
+    Provide basic information:
+    
+    ```php
+    $shopData = [
+        'name' => 'Downtown Store',
+        'shop_type_slug' => 'retail-store',
+        'address' => '123 Main Street',
+        'city' => 'Lagos',
+        'state' => 'Lagos',
+        'country' => 'NG',
+        'phone' => '+234-123-4567',
+        'email' => 'downtown@example.com',
+        'currency' => 'NGN',
+        'currency_symbol' => '₦',
+        'currency_decimals' => 2,
+    ];
+    ```
+  </Step>
+  
+  <Step title="Select inventory model">
+    Choose how inventory is managed:
+    
+    ```php
+    $shopData['inventory_model'] = InventoryModel::SIMPLE_RETAIL;
+    ```
+    
+    See [Inventory models](#inventory-models) below for options.
+  </Step>
+  
+  <Step title="Create via service">
+    Use the `ShopCreationService` to enforce limits and handle configuration:
+    
+    ```php
+    $shop = app(ShopCreationService::class)->create(
+        data: $shopData,
+        tenant: auth()->user()->tenant,
+        creator: auth()->user()
+    );
+    ```
+    
+    This service:
+    - Validates tenant shop limits
+    - Generates unique slug
+    - Applies default configuration
+    - Associates creator with shop
+    - Invalidates relevant caches
+  </Step>
+</Steps>
+
+## Inventory models
+
+ShelfWise supports three inventory management approaches:
+
+### Simple retail (recommended for most shops)
+
+<Accordion title="Simple retail inventory model">
+  **Use case**: Small retail stores, convenience stores (70% of shops)
+  
+  **Features**:
+  - Single unit pricing
+  - Easy stock management
+  - No packaging complexity
+  - Quick setup
+  
+  **How it works**: Buy products in bulk and sell individual items at retail prices. Stock is tracked per item.
+  
+  ```php
+  'inventory_model' => InventoryModel::SIMPLE_RETAIL,
+  ```
+</Accordion>
+
+### Wholesale only
+
+<Accordion title="Wholesale only inventory model">
+  **Use case**: Distributors, wholesalers, cash-and-carry businesses (15% of shops)
+  
+  **Features**:
+  - Package-based sales
+  - Minimum order quantities
+  - Volume discounts
+  - B2B focused
+  
+  **How it works**: Sell products in sealed packages only (cartons, packs). No individual sales allowed.
+  
+  ```php
+  'inventory_model' => InventoryModel::WHOLESALE_ONLY,
+  ```
+</Accordion>
+
+### Hybrid (advanced)
+
+<Accordion title="Hybrid inventory model">
+  **Use case**: Medium-sized supermarkets, growing businesses (15% of shops)
+  
+  **Features**:
+  - Retail and wholesale pricing
+  - Package state tracking
+  - Smart packaging suggestions
+  - Break packages when needed
+  
+  **How it works**: Sell both retail and wholesale, breaking packages when needed. Maximum flexibility but requires staff training.
+  
+  ```php
+  'inventory_model' => InventoryModel::HYBRID,
+  ```
+  
+  <Warning>
+  The hybrid model has higher complexity and requires staff training on package state management.
+  </Warning>
+</Accordion>
+
+## Shop types
+
+Shop types define default configuration schemas for different business models:
+
+```php
+class ShopType extends Model
+{
+    protected $fillable = [
+        'tenant_id',
+        'label',
+        'slug',
+        'description',
+        'config_schema',
+        'is_active',
+    ];
+}
+```
+
+### System vs tenant-specific types
+
+- **System types** (tenant_id = null): Available to all tenants
+- **Tenant types** (tenant_id set): Custom types for specific tenant
+
+Query accessible types:
+
+```php
+$shopTypes = ShopType::query()
+    ->accessibleTo(auth()->user()->tenant_id)
+    ->where('is_active', true)
+    ->get();
+```
+
+## Inventory locations
+
+Track inventory at specific locations within or across shops:
+
+```php
+class InventoryLocation extends Model
+{
+    protected $fillable = [
+        'tenant_id',
+        'shop_id',
+        'product_variant_id',
+        'location_type',  // e.g., 'warehouse', 'shelf', 'backroom'
+        'location_id',    // Polymorphic reference
+        'quantity',
+        'reserved_quantity',
+    ];
+}
+```
+
+### Available quantity calculation
+
+```php
+$location->available_quantity = $location->quantity - $location->reserved_quantity;
+```
+
+<Info>
+Reserved quantity represents stock allocated to pending orders but not yet fulfilled.
+</Info>
+
+### Location scoping
+
+```php
+// Get inventory for specific variant at specific shop
+$locations = InventoryLocation::query()
+    ->where('tenant_id', $tenantId)
+    ->byShop($shopId)
+    ->byVariant($variantId)
+    ->withStock()  // Only locations with quantity > 0
+    ->get();
+```
+
+## Shop configuration
+
+The `config` JSON field stores shop-specific settings:
+
+```php
+$shop->config = [
+    'pos' => [
+        'enable_cash_drawer' => true,
+        'receipt_printer' => 'thermal',
+        'barcode_scanner' => true,
+    ],
+    'pricing' => [
+        'allow_discounts' => true,
+        'max_discount_percentage' => 15,
+        'require_manager_approval' => true,
+    ],
+    'operations' => [
+        'opening_time' => '08:00',
+        'closing_time' => '20:00',
+        'operating_days' => ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
+    ],
+];
+```
+
+## VAT configuration
+
+Configure Value Added Tax per shop:
+
+```php
+$shop->vat_enabled = true;
+$shop->vat_rate = 7.5;  // 7.5% VAT
+$shop->vat_inclusive = true;  // Prices include VAT
+$shop->save();
+```
+
+### VAT calculation modes
+
+| Mode | Description | Example |
+|------|-------------|----------|
+| **Inclusive** | Price includes VAT | Product price ₦1,075 includes ₦75 VAT |
+| **Exclusive** | VAT added at checkout | Product price ₦1,000 + ₦75 VAT = ₦1,075 |
+
+## Storefront (e-commerce) settings
+
+Enable online storefront for customer orders:
+
+```php
+$shop->storefront_enabled = true;
+$shop->storefront_settings = [
+    'theme' => 'modern',
+    'primary_color' => '#3B82F6',
+    'show_out_of_stock' => false,
+    'enable_customer_accounts' => true,
+    'payment_methods' => ['card', 'transfer', 'cash_on_delivery'],
+    'shipping' => [
+        'enable_shipping' => true,
+        'flat_rate' => 1500,
+        'free_shipping_threshold' => 50000,
+    ],
+    'seo' => [
+        'meta_title' => 'Downtown Store - Online Shopping',
+        'meta_description' => 'Shop quality products online',
+    ],
+];
+$shop->save();
+```
+
+## Managing shop users
+
+Assign staff members to specific shops:
+
+```php
+// Attach user to shop (many-to-many)
+$shop->users()->attach($user->id, [
+    'tenant_id' => $tenant->id,
+]);
+
+// Get all users assigned to shop
+$shopUsers = $shop->users;
+
+// Get all shops for a user
+$userShops = $user->shops;
+```
+
+<Note>
+The `shop_user` pivot table includes `tenant_id` for additional security.
+</Note>
+
+## Shop relationships
+
+```php
+$shop->tenant;      // Parent tenant
+$shop->type;        // ShopType configuration
+$shop->users;       // Assigned staff members
+$shop->products;    // Products available at this shop
+$shop->services;    // Services offered
+$shop->carts;       // Active shopping carts
+$shop->taxSettings; // Shop-specific tax configuration
+```
+
+## Currency configuration
+
+Each shop can have its own currency:
+
+```php
+$shop->currency = 'NGN';
+$shop->currency_symbol = '₦';
+$shop->currency_decimals = 2;
+```
+
+Use the `formatCurrency` helper for consistent formatting:
+
+```php
+import { formatCurrency } from '@/lib/formatters';
+
+formatCurrency(
+    1000,
+    shop.currency_symbol,
+    shop.currency_decimals
+);
+// Output: ₦1,000.00
+```
+
+## Shop offering types
+
+Define what the shop sells:
+
+```php
+$shop->shop_offering_type = 'products_and_services'; // or 'products_only', 'services_only'
+```
+
+## Retail sales configuration
+
+Control whether walk-in retail sales are allowed:
+
+```php
+$shop->allow_retail_sales = true;  // Enable POS/retail sales
+$shop->save();
+```
+
+Set to `false` for:
+- Distribution centers (B2B only)
+- Warehouses (inventory only)
+- Service-only locations
+
+## Activating and deactivating shops
+
+```php
+// Deactivate shop (soft hide)
+$shop->is_active = false;
+$shop->save();
+
+// Reactivate
+$shop->is_active = true;
+$shop->save();
+
+// Query only active shops
+$activeShops = Shop::query()
+    ->where('tenant_id', $tenantId)
+    ->where('is_active', true)
+    ->get();
+```
+
+<Warning>
+Deactivating a shop does not delete data, but hides it from operational views and reports.
+</Warning>
+
+## Shop limits enforcement
+
+The `ShopCreationService` enforces subscription limits:
+
+```php
+private function enforceTenantLimits(Tenant $tenant): void
+{
+    $currentCount = $tenant->shops()->count();
+    $maxAllowed = $tenant->max_shops;
+
+    if ($currentCount >= $maxAllowed) {
+        throw new TenantLimitExceededException(
+            "Shop limit reached: $maxAllowed shops maximum."
+        );
+    }
+}
+```
+
+## Best practices
+
+<Steps>
+  <Step title="Use service layer for shop creation">
+    Always use `ShopCreationService` instead of creating shops directly. This ensures proper validation, slug generation, and limit enforcement.
+  </Step>
+  
+  <Step title="Configure inventory model carefully">
+    Choose the inventory model based on business needs. Migrating between models later requires data transformation.
+  </Step>
+  
+  <Step title="Set up tax settings early">
+    Configure VAT and tax jurisdiction settings before processing sales to ensure accurate tax calculations.
+  </Step>
+  
+  <Step title="Enable storefront only when ready">
+    Test product catalog, pricing, and payment integration before enabling the online storefront.
+  </Step>
+</Steps>

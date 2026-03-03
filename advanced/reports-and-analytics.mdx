@@ -1,0 +1,636 @@
+---
+title: Reports and analytics
+description: Generate comprehensive business intelligence reports with ShelfWise's reporting and analytics features
+---
+
+## Overview
+
+ShelfWise provides a powerful reporting system through the `ReportService` and `DashboardService` classes. Generate detailed insights on sales, inventory, customers, financials, and supplier performance.
+
+## Available reports
+
+### Sales reports
+
+Analyze sales performance across multiple dimensions.
+
+<CodeGroup>
+
+```php Sales by order
+$report = $reportService->getSalesReport(
+    shopIds: collect([$shop->id]),
+    startDate: Carbon::parse('2024-01-01'),
+    endDate: Carbon::parse('2024-01-31'),
+    groupBy: 'order',
+    perPage: 25
+);
+
+// Paginated results with order details
+foreach ($report as $order) {
+    echo $order->order_number;
+    echo $order->total_amount;
+    echo $order->customer->name;
+}
+```
+
+```php Sales by product
+$report = $reportService->getSalesReport(
+    shopIds: collect([$shop->id]),
+    startDate: Carbon::parse('2024-01-01'),
+    endDate: Carbon::parse('2024-01-31'),
+    groupBy: 'product',
+    perPage: 25
+);
+
+// Aggregated by product variant
+foreach ($report as $item) {
+    echo $item->productVariant->product->name;
+    echo "Sold: {$item->total_quantity} units";
+    echo "Revenue: {$item->total_revenue}";
+    echo "Avg Price: {$item->avg_price}";
+}
+```
+
+```php Sales by customer
+$report = $reportService->getSalesReport(
+    shopIds: collect([$shop->id]),
+    startDate: Carbon::parse('2024-01-01'),
+    endDate: Carbon::parse('2024-01-31'),
+    groupBy: 'customer',
+    perPage: 25
+);
+
+foreach ($report as $customer) {
+    echo $customer->customer->name;
+    echo "Orders: {$customer->order_count}";
+    echo "Total: {$customer->total_revenue}";
+    echo "AOV: {$customer->avg_order_value}";
+}
+```
+
+```php Sales by shop
+$report = $reportService->getSalesReport(
+    shopIds: collect($shopIds),
+    startDate: Carbon::parse('2024-01-01'),
+    endDate: Carbon::parse('2024-01-31'),
+    groupBy: 'shop',
+    perPage: 25
+);
+
+foreach ($report as $shop) {
+    echo $shop->shop->name;
+    echo "Revenue: {$shop->total_revenue}";
+    echo "Orders: {$shop->order_count}";
+}
+```
+
+```php Sales by day
+$report = $reportService->getSalesReport(
+    shopIds: collect([$shop->id]),
+    startDate: Carbon::parse('2024-01-01'),
+    endDate: Carbon::parse('2024-01-31'),
+    groupBy: 'day',
+    perPage: 31
+);
+
+foreach ($report as $day) {
+    echo $day->sale_date;
+    echo "Revenue: {$day->total_revenue}";
+    echo "Orders: {$day->order_count}";
+}
+```
+
+</CodeGroup>
+
+### Sales summary
+
+Get aggregated sales metrics with caching:
+
+```php
+$summary = $reportService->getSalesSummary(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth()
+);
+
+// Returns cached results (30 minutes)
+[
+    'total_orders' => 1250,
+    'total_revenue' => 125000.00,
+    'avg_order_value' => 100.00,
+    'total_discounts' => 5000.00,
+    'total_tax' => 12500.00,
+    'paid_orders' => 1100,
+    'payment_rate' => 88.00,
+]
+```
+
+### Inventory reports
+
+Track inventory levels, valuations, and stock status.
+
+<CodeGroup>
+
+```php Inventory report
+$report = $reportService->getInventoryReport(
+    shopIds: collect([$shop->id]),
+    categoryId: $category->id, // Optional
+    productId: $product->id,   // Optional
+    stockStatus: 'low',        // low, adequate, overstocked
+    perPage: 25
+);
+
+foreach ($report as $variant) {
+    echo $variant->product->name;
+    echo $variant->sku;
+    
+    $totalStock = $variant->inventoryLocations->sum('quantity');
+    $valuation = $totalStock * $variant->cost_price;
+    
+    echo "Stock: {$totalStock}";
+    echo "Value: {$valuation}";
+}
+```
+
+```php Inventory summary
+$summary = $reportService->getInventorySummary(
+    shopIds: collect([$shop->id])
+);
+
+// Returns cached results (15 minutes)
+[
+    'total_products' => 450,
+    'total_variants' => 1250,
+    'total_value' => 250000.00,
+    'low_stock_count' => 23,
+]
+```
+
+</CodeGroup>
+
+### Stock movement reports
+
+Analyze inventory changes over time:
+
+```php
+$report = $reportService->getStockMovementReport(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth(),
+    productId: $product->id,           // Optional
+    movementType: 'purchase',          // Optional
+    perPage: 25
+);
+
+foreach ($report as $movement) {
+    echo $movement->reference_number;
+    echo $movement->type->label();
+    echo $movement->productVariant->product->name;
+    echo "Qty: {$movement->quantity}";
+    echo "By: {$movement->createdBy->name}";
+    echo $movement->created_at;
+}
+```
+
+### Customer analytics
+
+Analyze customer behavior and segment by value.
+
+<CodeGroup>
+
+```php Customer analytics
+$report = $reportService->getCustomerAnalytics(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfYear(),
+    endDate: now()->endOfYear(),
+    segment: 'all', // all, high_value, at_risk, inactive
+    perPage: 25
+);
+
+foreach ($report as $item) {
+    $customer = $item->customer;
+    echo $customer->name;
+    echo "Orders: {$item->order_count}";
+    echo "LTV: {$item->lifetime_value}";
+    echo "Status: {$item->customer_status}"; // Active, At Risk, Inactive
+    echo "Last order: {$item->last_order_date}";
+}
+```
+
+```php Customer segments
+// High-value customers (>$10,000 lifetime value)
+$highValue = $reportService->getCustomerAnalytics(
+    shopIds: collect([$shop->id]),
+    segment: 'high_value'
+);
+
+// At-risk customers (no orders in 30-90 days)
+$atRisk = $reportService->getCustomerAnalytics(
+    shopIds: collect([$shop->id]),
+    segment: 'at_risk'
+);
+
+// Inactive customers (no orders in >90 days)
+$inactive = $reportService->getCustomerAnalytics(
+    shopIds: collect([$shop->id]),
+    segment: 'inactive'
+);
+```
+
+```php Customer summary
+$summary = $reportService->getCustomerAnalyticsSummary(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth()
+);
+
+// Returns cached results (30 minutes)
+[
+    'total_customers' => 850,
+    'total_orders' => 1250,
+    'total_revenue' => 125000.00,
+    'avg_order_value' => 100.00,
+    'high_value_customers' => 42,
+    'at_risk_customers' => 78,
+    'inactive_customers' => 124,
+]
+```
+
+</CodeGroup>
+
+### Product profitability
+
+Analyze profit margins and identify top performers.
+
+<CodeGroup>
+
+```php Profitability report
+$report = $reportService->getProductProfitability(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth(),
+    categoryId: $category->id, // Optional
+    sortBy: 'profit', // profit, margin, revenue, quantity
+    perPage: 25
+);
+
+foreach ($report as $item) {
+    $variant = $item->productVariant;
+    echo $variant->product->name;
+    echo "Sold: {$item->total_quantity} units";
+    echo "Revenue: {$item->total_revenue}";
+    echo "COGS: {$item->total_cogs}";
+    echo "Profit: {$item->gross_profit}";
+    echo "Margin: {$item->profit_margin}%";
+}
+```
+
+```php Profitability summary
+$summary = $reportService->getProductProfitabilitySummary(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth()
+);
+
+// Returns cached results (60 minutes)
+[
+    'total_units_sold' => 5420,
+    'total_revenue' => 125000.00,
+    'total_cogs' => 75000.00,
+    'gross_profit' => 50000.00,
+    'avg_margin' => 40.00,
+    'top_products' => [...], // Top 5 by profit
+]
+```
+
+</CodeGroup>
+
+### Financial reports
+
+Generate comprehensive financial statements.
+
+```php
+$report = $reportService->getFinancialReport(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth()
+);
+
+// Returns cached results (120 minutes)
+[
+    'profit_loss' => [
+        'gross_sales' => 130000.00,
+        'discounts' => 5000.00,
+        'net_sales' => 125000.00,
+        'cogs' => 75000.00,
+        'gross_profit' => 50000.00,
+        'gross_margin' => 40.00, // percentage
+        'operating_expenses' => 20000.00,
+        'net_profit' => 30000.00,
+        'net_margin' => 24.00,
+    ],
+    'cash_flow' => [
+        'cash_inflow' => 110000.00,   // Paid orders
+        'cash_outflow' => 18000.00,   // Paid purchase orders
+        'net_cash_flow' => 92000.00,
+    ],
+    'balance_sheet' => [
+        'assets' => [
+            'inventory' => 250000.00,
+            'accounts_receivable' => 15000.00,
+            'total_current_assets' => 265000.00,
+        ],
+        'liabilities' => [
+            'accounts_payable' => 12000.00,
+            'total_current_liabilities' => 12000.00,
+        ],
+        'working_capital' => 253000.00,
+    ],
+]
+```
+
+### Supplier reports
+
+Track supplier performance and purchase order metrics.
+
+<CodeGroup>
+
+```php Supplier report
+$report = $reportService->getSupplierReport(
+    tenantId: $tenant->id,
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth(),
+    supplierId: $supplier->id, // Optional
+    status: 'completed',       // Optional
+    paymentStatus: 'paid',     // Optional
+    perPage: 25
+);
+
+foreach ($report as $po) {
+    echo $po->po_number;
+    echo $po->supplierTenant->name;
+    echo "Total: {$po->total_amount}";
+    echo "Status: {$po->status->label()}";
+    echo "Payment: {$po->payment_status->label()}";
+}
+```
+
+```php Supplier performance
+$performance = $reportService->getSupplierPerformanceSummary(
+    tenantId: $tenant->id,
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfYear(),
+    endDate: now()->endOfYear()
+);
+
+// Returns cached results (60 minutes)
+foreach ($performance as $supplier) {
+    echo $supplier->supplierTenant->name;
+    echo "POs: {$supplier->po_count}";
+    echo "Total Spend: {$supplier->total_spend}";
+    echo "Avg PO Value: {$supplier->avg_po_value}";
+    echo "Completed: {$supplier->completed_count}";
+    echo "Paid: {$supplier->paid_count}";
+    echo "Avg Lead Time: {$supplier->avg_lead_time} days";
+}
+```
+
+</CodeGroup>
+
+## Dashboard metrics
+
+The `DashboardService` provides real-time metrics for dashboard displays.
+
+### Overview metrics
+
+```php
+$metrics = $dashboardService->getDashboardMetrics(
+    user: auth()->user(),
+    shopId: $shop->id,        // Optional
+    period: 'month',          // today, week, month, custom
+    startDate: '2024-01-01',  // For custom period
+    endDate: '2024-01-31'     // For custom period
+);
+
+[
+    'sales' => [
+        'total_revenue' => 125000.00,
+        'avg_order_value' => 100.00,
+        'trend' => 15.5, // % change from previous period
+    ],
+    'orders' => [
+        'total_count' => 1250,
+        'pending_count' => 45,
+        'delivered_count' => 1100,
+        'paid_count' => 1150,
+    ],
+    'top_products' => [...],
+    'recent_orders' => [...],
+    'low_stock' => [...],
+    'chart_data' => [
+        'labels' => ['Jan 1', 'Jan 2', ...],
+        'data' => [1200, 1500, ...],
+    ],
+]
+```
+
+### Specialized dashboard tabs
+
+<Steps>
+
+<Step title="Sales tab">
+
+```php
+$data = $dashboardService->getSalesData(
+    user: auth()->user(),
+    shopIds: collect([$shop->id]),
+    start: now()->startOfMonth(),
+    end: now()->endOfMonth()
+);
+
+// Returns cached results (10 minutes)
+[
+    'summary' => [...],
+    'revenue_by_shop' => [...],
+    'revenue_trend' => [...],
+    'top_products' => [...],
+    'orders_by_status' => [...],
+]
+```
+
+</Step>
+
+<Step title="Inventory tab">
+
+```php
+$data = $dashboardService->getInventoryData(
+    user: auth()->user(),
+    shopIds: collect([$shop->id])
+);
+
+// Returns cached results (10 minutes)
+[
+    'summary' => [...],
+    'low_stock' => [...],
+    'stock_movements' => [...],
+    'valuation_by_shop' => [...],
+]
+```
+
+</Step>
+
+<Step title="Financials tab">
+
+```php
+$data = $dashboardService->getFinancialsData(
+    user: auth()->user(),
+    shopIds: collect([$shop->id]),
+    start: now()->startOfMonth(),
+    end: now()->endOfMonth()
+);
+
+// Returns cached results (10 minutes)
+[
+    'summary' => [...],
+    'accounts_receivable' => [...],
+    'accounts_payable' => [...],
+    'cash_flow_trend' => [...],
+    'expense_breakdown' => [...],
+    'profit_by_shop' => [...],
+]
+```
+
+</Step>
+
+<Step title="Suppliers tab">
+
+```php
+$data = $dashboardService->getSupplierData(
+    user: auth()->user(),
+    shopIds: collect([$shop->id]),
+    start: now()->startOfMonth(),
+    end: now()->endOfMonth()
+);
+
+// Returns cached results (10 minutes)
+[
+    'summary' => [...],
+    'top_suppliers' => [...],
+    'recent_pos' => [...],
+    'payment_status_breakdown' => [...],
+    'po_status_breakdown' => [...],
+]
+```
+
+</Step>
+
+</Steps>
+
+## Caching strategy
+
+ShelfWise uses intelligent caching to optimize report performance:
+
+| Report Type | Cache Duration | Cache Tag |
+|-------------|----------------|------------|
+| Sales summary | 30 minutes | tenant-specific |
+| Inventory summary | 15 minutes | tenant-specific |
+| Dashboard metrics | 5-15 minutes | `dashboard` |
+| Financial reports | 120 minutes | tenant-specific |
+| Supplier performance | 60 minutes | tenant-specific |
+
+### Cache invalidation
+
+```php
+// Invalidate all report caches for a tenant
+$reportService->invalidateReportCache(
+    tenantId: $tenant->id,
+    shopIds: collect($shopIds)
+);
+
+// Invalidate specific cache types
+$reportService->invalidateSalesReportCache($tenant->id, $shopIds);
+$reportService->invalidateInventoryReportCache($tenant->id, $shopIds);
+$reportService->invalidateSupplierReportCache($tenant->id, $shopIds);
+
+// Clear dashboard cache
+$dashboardService->clearCache(collect($shopIds));
+```
+
+<Note>
+Caches are automatically invalidated when relevant data changes (e.g., new orders, stock movements).
+</Note>
+
+## Best practices
+
+<Steps>
+
+<Step title="Always specify date ranges">
+
+Default date ranges default to the current month, but always specify explicit ranges for clarity:
+
+```php
+$report = $reportService->getSalesReport(
+    shopIds: collect([$shop->id]),
+    startDate: Carbon::parse('2024-01-01'),
+    endDate: Carbon::parse('2024-01-31'),
+    groupBy: 'order'
+);
+```
+
+</Step>
+
+<Step title="Use pagination for large datasets">
+
+Reports return paginated results to prevent memory issues:
+
+```php
+$report = $reportService->getSalesReport(
+    shopIds: collect([$shop->id]),
+    startDate: $startDate,
+    endDate: $endDate,
+    groupBy: 'product',
+    perPage: 50 // Adjust based on your needs
+);
+```
+
+</Step>
+
+<Step title="Respect multi-tenancy">
+
+Always filter by tenant and shop IDs:
+
+```php
+// Get accessible shop IDs for the user
+$shopIds = $user->is_tenant_owner
+    ? Shop::query()->where('tenant_id', $user->tenant_id)->pluck('id')
+    : $user->shops()->pluck('shops.id');
+
+$report = $reportService->getSalesReport(
+    shopIds: $shopIds,
+    ...
+);
+```
+
+</Step>
+
+<Step title="Leverage caching">
+
+Use summary methods for frequently accessed metrics:
+
+```php
+// Prefer cached summaries
+$summary = $reportService->getSalesSummary($shopIds, $startDate, $endDate);
+
+// Over non-cached detailed reports
+$report = $reportService->getSalesReport($shopIds, ...);
+```
+
+</Step>
+
+</Steps>
+
+## Related resources
+
+- [Stock movements](/advanced/stock-movements)
+- [Approvals workflow](/advanced/approvals-workflow)
+- [Integration guide](/advanced/integration-guide)

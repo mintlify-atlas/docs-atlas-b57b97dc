@@ -1,0 +1,238 @@
+---
+title: Authentication
+description: Learn how to authenticate API requests to ShelfWise using Laravel Sanctum
+---
+
+ShelfWise uses [Laravel Sanctum](https://laravel.com/docs/sanctum) for API authentication. Sanctum provides a lightweight authentication system for SPAs and mobile applications.
+
+## Authentication methods
+
+ShelfWise supports two authentication methods:
+
+1. **Session-based authentication** - For first-party SPAs (the built-in React frontend)
+2. **Token-based authentication** - For third-party integrations and mobile apps
+
+## Session-based authentication
+
+The built-in ShelfWise frontend uses session-based authentication with CSRF protection.
+
+<Steps>
+  <Step title="Initialize CSRF protection">
+    Before making any authenticated requests, get a CSRF cookie:
+
+    ```bash
+    curl -X GET https://your-domain.com/sanctum/csrf-cookie \
+      -H "Accept: application/json"
+    ```
+  </Step>
+
+  <Step title="Login with credentials">
+    Authenticate using email and password:
+
+    ```bash
+    curl -X POST https://your-domain.com/login \
+      -H "Content-Type: application/json" \
+      -H "Accept: application/json" \
+      -d '{
+        "email": "user@example.com",
+        "password": "password"
+      }'
+    ```
+  </Step>
+
+  <Step title="Make authenticated requests">
+    Subsequent requests will use the session cookie automatically:
+
+    ```bash
+    curl -X GET https://your-domain.com/api/user \
+      -H "Accept: application/json" \
+      --cookie-jar cookies.txt \
+      --cookie cookies.txt
+    ```
+  </Step>
+</Steps>
+
+## Token-based authentication
+
+For third-party integrations, mobile apps, or server-to-server communication, use API tokens.
+
+<Warning>
+  API tokens provide full access to your account. Store them securely and never commit them to version control.
+</Warning>
+
+### Creating an API token
+
+API tokens are created through the admin interface or programmatically:
+
+```php
+$user = User::find($userId);
+
+// Create a token with full access
+$token = $user->createToken('api-token');
+
+// Create a token with specific abilities
+$token = $user->createToken('api-token', [
+    'products:read',
+    'products:write',
+    'orders:read'
+]);
+
+echo $token->plainTextToken;
+```
+
+<Note>
+  The plain text token is only shown once when created. Store it securely.
+</Note>
+
+### Using API tokens
+
+Include the token in the `Authorization` header with the `Bearer` scheme:
+
+```bash
+curl -X GET https://your-domain.com/api/user \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Accept: application/json"
+```
+
+### Token abilities (scopes)
+
+Tokens can be scoped to specific abilities:
+
+| Ability | Description |
+|---------|-------------|
+| `*` | Full access (default) |
+| `products:read` | Read products and variants |
+| `products:write` | Create, update, delete products |
+| `orders:read` | Read orders |
+| `orders:write` | Create, update orders |
+| `customers:read` | Read customer data |
+| `customers:write` | Create, update customers |
+| `inventory:read` | Read stock movements |
+| `inventory:write` | Adjust stock, transfer inventory |
+
+### Checking token abilities
+
+In your application code, check if a token has specific abilities:
+
+```php
+if ($request->user()->tokenCan('products:write')) {
+    // User can create/update products
+}
+```
+
+## Multi-tenancy and authentication
+
+All API requests are automatically scoped to the authenticated user's tenant. You don't need to include a tenant ID in your requests.
+
+```bash
+# Automatically scoped to your tenant
+curl -X GET https://your-domain.com/api/products \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Accept: application/json"
+```
+
+<Warning>
+  Never expose tenant IDs in API requests or responses. ShelfWise handles tenant isolation automatically through the authenticated user.
+</Warning>
+
+## Authentication errors
+
+### 401 Unauthorized
+
+Returned when the API token is missing, invalid, or expired:
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**Solutions:**
+- Verify the token is included in the `Authorization` header
+- Check the token hasn't been revoked
+- Ensure the token format is `Bearer YOUR_TOKEN`
+
+### 403 Forbidden
+
+Returned when the authenticated user lacks permission:
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+**Solutions:**
+- Verify the user's role has sufficient permissions
+- Check if the token has the required ability/scope
+- Ensure the user is active and not suspended
+
+## Token management
+
+### Revoking tokens
+
+Revoke a specific token:
+
+```php
+$user->tokens()->where('id', $tokenId)->delete();
+```
+
+Revoke all tokens for a user:
+
+```php
+$user->tokens()->delete();
+```
+
+### Token expiration
+
+By default, ShelfWise tokens don't expire. You can configure expiration in `config/sanctum.php`:
+
+```php
+'expiration' => 525600, // Minutes (1 year)
+```
+
+## Rate limiting
+
+API requests are rate limited to **60 requests per minute** per user. When the limit is exceeded:
+
+```json
+{
+  "message": "Too Many Requests"
+}
+```
+
+**Response headers** indicate your rate limit status:
+
+```
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 45
+X-RateLimit-Reset: 1234567890
+```
+
+## Best practices
+
+<CardGroup cols={2}>
+  <Card title="Use HTTPS" icon="lock">
+    Always use HTTPS in production to protect API tokens in transit
+  </Card>
+  <Card title="Rotate tokens" icon="rotate">
+    Regularly rotate API tokens, especially after team member departures
+  </Card>
+  <Card title="Scope tokens" icon="shield">
+    Grant minimum required abilities using token scopes
+  </Card>
+  <Card title="Monitor usage" icon="chart-line">
+    Track API token usage and revoke unused tokens
+  </Card>
+</CardGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Error handling" href="/api/errors" icon="triangle-exclamation">
+    Learn about error responses and status codes
+  </Card>
+  <Card title="Products API" href="/api/products" icon="box">
+    Start building with the Products API
+  </Card>
+</CardGroup>

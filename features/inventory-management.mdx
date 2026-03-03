@@ -1,0 +1,188 @@
+---
+title: Inventory management
+description: Track stock levels, manage variants, and automate reordering across multiple locations with ShelfWise's comprehensive inventory system.
+---
+
+ShelfWise provides a powerful inventory management system designed for multi-location businesses. Track stock in real-time, manage product variants with flexible packaging options, and maintain accurate inventory across all your stores.
+
+## Product catalog
+
+Organize your inventory with a flexible product structure that supports both simple and complex product configurations.
+
+### Create products
+
+Add products to your catalog with detailed information and flexible variant configurations.
+
+<Steps>
+  <Step title="Add basic product information">
+    Enter product name, description, category, and product type. Products can be configured as retail items, pharmaceuticals, restaurant menu items, or services based on your business needs.
+  </Step>
+  
+  <Step title="Configure variants">
+    Create product variants for different sizes, colors, or attributes. Each variant has its own SKU, barcode, pricing, and stock levels. For simple products without variants, ShelfWise automatically creates a default variant.
+  </Step>
+  
+  <Step title="Set up packaging types">
+    Define how products are sold with flexible packaging options. Create sealed packages (cartons, boxes) or loose units with configurable breakdown rules. Set different prices for wholesale and retail packaging.
+  </Step>
+  
+  <Step title="Configure tracking settings">
+    Enable stock tracking, set reorder levels, and configure tax settings. Mark products as featured for storefront display or set display order for category pages.
+  </Step>
+</Steps>
+
+### Product variants
+
+Manage multiple variations of a single product with independent pricing and inventory.
+
+<CardGroup cols={2}>
+  <Card title="Variant attributes" icon="tags">
+    Define custom attributes like size, color, strength, or material. Each variant can have unique images, pricing, and availability settings.
+  </Card>
+  
+  <Card title="SKU & barcode tracking" icon="barcode">
+    Assign unique SKUs and barcodes to each variant for quick scanning at the POS. Support for batch numbers, expiry dates, and serial number tracking.
+  </Card>
+  
+  <Card title="Pricing flexibility" icon="dollar-sign">
+    Set different prices and cost prices per variant. Pricing automatically updates across all packaging types when you change the base price.
+  </Card>
+  
+  <Card title="Online availability" icon="globe">
+    Control which variants appear on your storefront independently from in-store availability. Set maximum order quantities for online purchases.
+  </Card>
+</CardGroup>
+
+## Stock tracking
+
+Maintain accurate inventory levels across multiple locations with automated stock movement tracking.
+
+### Multi-location inventory
+
+Track stock separately for each shop location with real-time visibility.
+
+- **Location-based tracking**: View available stock at each shop location
+- **Reserved quantities**: Automatically reserve stock for confirmed orders
+- **Stock movements**: Complete audit trail of all inventory changes
+- **Transfer between locations**: Move stock between shops with automatic updates
+
+### Reorder management
+
+Set reorder levels and receive alerts when stock runs low.
+
+<Info>
+  Configure reorder levels per variant to receive notifications when inventory falls below the threshold. The system tracks both quantity on hand and reserved quantities to calculate true available stock.
+</Info>
+
+### Stock adjustments
+
+Make inventory corrections and track the reasons for changes.
+
+- **Adjustment types**: Damage, theft, correction, stock take, or custom reasons
+- **Audit trail**: Every stock movement is logged with user, timestamp, and notes
+- **Weighted average costing**: Cost price automatically updates using weighted average method
+- **Pessimistic locking**: Prevents race conditions during concurrent stock updates
+
+## Packaging types
+
+Define flexible packaging configurations for wholesale and retail sales.
+
+### Package configurations
+
+Create multiple packaging options for the same product variant.
+
+<Tabs>
+  <Tab title="Sealed packages">
+    Configure cartons, boxes, or bundles that can't be broken down. Perfect for wholesale items sold in fixed quantities.
+    
+    - Define units per package (e.g., 24 units per carton)
+    - Set package-specific pricing
+    - Mark as sealed to prevent breakdown
+    - Set minimum order quantities
+  </Tab>
+  
+  <Tab title="Breakable packages">
+    Set up packages that can be broken down into smaller units. Ideal for flexible retail and wholesale operations.
+    
+    - Configure breakdown relationships
+    - Link packages to smaller packaging types
+    - Automatic unit conversion
+    - Smart inventory tracking across package levels
+  </Tab>
+  
+  <Tab title="Loose units">
+    Sell products individually with base unit pricing. The default option for simple retail items.
+    
+    - Single unit sales
+    - Custom unit names (piece, tablet, meter, etc.)
+    - Base unit for package calculations
+    - Flexible pricing per unit
+  </Tab>
+</Tabs>
+
+### Pricing strategy
+
+Packaging types automatically calculate pricing based on units per package.
+
+<Note>
+  When you update a variant's base price, all associated packaging types automatically recalculate their prices based on the units per package ratio. This ensures consistent pricing across all package sizes.
+</Note>
+
+## Stock movements
+
+Every inventory change is tracked with a complete audit trail.
+
+### Movement types
+
+ShelfWise automatically records stock movements for:
+
+- **Sales**: Stock reduction when orders are fulfilled
+- **Purchases**: Stock increase from supplier orders
+- **Adjustments**: Manual corrections with reason codes
+- **Transfers**: Movement between shop locations
+- **Returns**: Stock increase from customer returns
+- **Damage/Loss**: Stock write-offs with documentation
+
+### Audit trail
+
+Every movement includes:
+
+- User who performed the action
+- Timestamp of the change
+- Quantity and direction (in/out)
+- Reference number (order number, PO number, etc.)
+- Notes explaining the reason
+- Before and after quantities
+
+<Warning>
+  All stock changes must go through the StockMovementService to maintain the audit trail. Direct database updates will bypass tracking and create data inconsistencies.
+</Warning>
+
+## Product categories
+
+Organize your catalog with hierarchical categories.
+
+- **Multi-level hierarchy**: Create parent and child categories
+- **Category filtering**: Filter products by category in POS and storefront
+- **Product counts**: Automatic counting of active products per category
+- **Custom ordering**: Set display order for organized navigation
+
+## Product types
+
+Configure different product types with custom attributes for specialized inventory.
+
+- **Retail items**: Standard products with basic attributes
+- **Pharmaceuticals**: Batch numbers, expiry dates, and regulatory tracking
+- **Restaurant items**: Recipe management and ingredient tracking
+- **Services**: Non-physical items with duration and resource allocation
+
+## Inventory reports
+
+Generate insights from your inventory data:
+
+- Stock level reports by location
+- Low stock alerts and reorder recommendations
+- Stock movement history with filters
+- Inventory valuation using weighted average cost
+- Dead stock and slow-moving item analysis
+- Product performance metrics

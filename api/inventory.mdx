@@ -1,0 +1,636 @@
+---
+title: Inventory API
+description: Track stock movements, adjust inventory levels, and manage stock across multiple locations in ShelfWise
+---
+
+## Overview
+
+The Inventory API provides complete stock management including adjustments, transfers, purchases, stock takes, and movement history. All operations create audit trails via the StockMovementService to ensure inventory accuracy.
+
+## Authentication
+
+All API requests must include a valid bearer token:
+
+```bash
+Authorization: Bearer {your-token}
+```
+
+## List stock movements
+
+<CodeGroup>
+```bash GET /stock-movements
+curl -X GET "https://api.shelfwise.com/stock-movements?shop=9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f" \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "data": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "reference_number": "SM-2024-00456",
+      "type": "purchase",
+      "quantity": 50,
+      "quantity_before": 100,
+      "quantity_after": 150,
+      "reason": "Stock replenishment",
+      "notes": "Received from Supplier ABC",
+      "cost_per_unit": 15.50,
+      "total_cost": 775.00,
+      "product_variant": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Black",
+        "sku": "WM-001-BLK",
+        "product": {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "name": "Wireless Mouse"
+        }
+      },
+      "packaging_type": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "carton",
+        "display_name": "Carton (50 units)",
+        "units_per_package": 50
+      },
+      "shop": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Main Store"
+      },
+      "from_location": null,
+      "to_location": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "location": {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "name": "Main Store"
+        }
+      },
+      "created_by": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "first_name": "Jane"
+      },
+      "created_at": "2024-01-15T10:30:00Z"
+    }
+  ],
+  "links": {
+    "first": "https://api.shelfwise.com/stock-movements?page=1",
+    "last": "https://api.shelfwise.com/stock-movements?page=25",
+    "prev": null,
+    "next": "https://api.shelfwise.com/stock-movements?page=2"
+  },
+  "meta": {
+    "current_page": 1,
+    "per_page": 50,
+    "total": 1234
+  }
+}
+```
+</CodeGroup>
+
+### Query parameters
+
+<ParamField query="shop" type="string (UUID)">
+  Filter by shop ID. If omitted, returns movements for all shops you have access to.
+</ParamField>
+
+<ResponseField name="data" type="array">
+  Array of stock movement objects
+  
+  <Expandable title="Stock movement object">
+    <ResponseField name="id" type="string (UUID)">
+      Unique movement identifier
+    </ResponseField>
+    
+    <ResponseField name="reference_number" type="string">
+      Human-readable reference number
+    </ResponseField>
+    
+    <ResponseField name="type" type="string">
+      Movement type: `purchase`, `sale`, `adjustment_in`, `adjustment_out`, `transfer_in`, `transfer_out`, `return`, `damage`, `loss`, `stock_take`, `purchase_order_shipped`, `purchase_order_received`, `purchase_order_reserved`, `purchase_order_reservation_released`
+    </ResponseField>
+    
+    <ResponseField name="quantity" type="integer">
+      Quantity moved (in base units)
+    </ResponseField>
+    
+    <ResponseField name="quantity_before" type="integer">
+      Quantity before this movement
+    </ResponseField>
+    
+    <ResponseField name="quantity_after" type="integer">
+      Quantity after this movement
+    </ResponseField>
+    
+    <ResponseField name="cost_per_unit" type="number | null">
+      Cost per base unit (for purchase movements)
+    </ResponseField>
+    
+    <ResponseField name="total_cost" type="number | null">
+      Total cost of movement
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get a single stock movement
+
+<CodeGroup>
+```bash GET /stock-movements/{id}
+curl -X GET https://api.shelfwise.com/stock-movements/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "reference_number": "SM-2024-00456",
+  "type": "purchase",
+  "quantity": 50,
+  "quantity_before": 100,
+  "quantity_after": 150,
+  "reason": "Stock replenishment",
+  "notes": "Received from Supplier ABC, Invoice #INV-2024-001",
+  "cost_per_unit": 15.50,
+  "total_cost": 775.00,
+  "product_variant": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "Black",
+    "sku": "WM-001-BLK",
+    "product": {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "name": "Wireless Mouse",
+      "slug": "wireless-mouse"
+    }
+  },
+  "packaging_type": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "carton",
+    "display_name": "Carton (50 units)",
+    "units_per_package": 50
+  },
+  "created_by": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "first_name": "Jane",
+    "last_name": "Smith"
+  },
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+</CodeGroup>
+
+## Adjust stock
+
+Manually increase or decrease stock levels with audit trail.
+
+<CodeGroup>
+```bash POST /stock-movements/adjust
+curl -X POST https://api.shelfwise.com/stock-movements/adjust \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "inventory_location_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "quantity": 10,
+    "type": "adjustment_in",
+    "reason": "Found extra units during inspection",
+    "notes": "Located in back storage area"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "message": "Stock adjusted successfully.",
+  "movement": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "type": "adjustment_in",
+    "quantity": 10,
+    "quantity_before": 100,
+    "quantity_after": 110,
+    "reason": "Found extra units during inspection",
+    "created_at": "2024-01-15T11:00:00Z"
+  }
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="product_variant_id" type="string (UUID)" required>
+  ID of the product variant to adjust
+</ParamField>
+
+<ParamField path="inventory_location_id" type="string (UUID)" required>
+  ID of the inventory location where stock is adjusted
+</ParamField>
+
+<ParamField path="quantity" type="integer" required>
+  Quantity to adjust (minimum: 1)
+</ParamField>
+
+<ParamField path="type" type="string" required>
+  Adjustment type:
+  - `adjustment_in` - Increase stock
+  - `adjustment_out` - Decrease stock
+  - `damage` - Mark as damaged
+  - `loss` - Mark as lost/stolen
+</ParamField>
+
+<ParamField path="reason" type="string">
+  Reason for adjustment (max 500 characters)
+</ParamField>
+
+<ParamField path="notes" type="string">
+  Additional notes (max 1000 characters)
+</ParamField>
+
+## Transfer stock
+
+Move stock between locations with full audit trail.
+
+<CodeGroup>
+```bash POST /stock-movements/transfer
+curl -X POST https://api.shelfwise.com/stock-movements/transfer \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "from_location_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "to_location_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "quantity": 25,
+    "reason": "Rebalancing inventory between stores",
+    "notes": "Transferred via company truck"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "message": "Stock transferred successfully.",
+  "movements": {
+    "out": {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "type": "transfer_out",
+      "quantity": 25,
+      "from_location": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "location": {
+          "name": "Main Store"
+        }
+      },
+      "to_location": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "location": {
+          "name": "Branch Store"
+        }
+      }
+    },
+    "in": {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "type": "transfer_in",
+      "quantity": 25,
+      "from_location": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "location": {
+          "name": "Main Store"
+        }
+      },
+      "to_location": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "location": {
+          "name": "Branch Store"
+        }
+      }
+    }
+  }
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="product_variant_id" type="string (UUID)" required>
+  ID of the product variant to transfer
+</ParamField>
+
+<ParamField path="from_location_id" type="string (UUID)" required>
+  Source inventory location. Must have sufficient stock.
+</ParamField>
+
+<ParamField path="to_location_id" type="string (UUID)" required>
+  Destination inventory location. Must be different from source.
+</ParamField>
+
+<ParamField path="quantity" type="integer" required>
+  Quantity to transfer in base units (minimum: 1)
+</ParamField>
+
+<ParamField path="reason" type="string">
+  Reason for transfer (max 500 characters)
+</ParamField>
+
+<ParamField path="notes" type="string">
+  Additional notes (max 1000 characters)
+</ParamField>
+
+<Note>
+  Stock transfers create two linked movements: `transfer_out` from source and `transfer_in` to destination.
+</Note>
+
+## Record purchase
+
+Record stock purchases with packaging and cost tracking.
+
+<CodeGroup>
+```bash POST /stock-movements/purchase
+curl -X POST https://api.shelfwise.com/stock-movements/purchase \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "location_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "product_packaging_type_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "package_quantity": 5,
+    "cost_per_package": 750.00,
+    "notes": "Purchase Order #PO-2024-001, Invoice #INV-2024-001"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "message": "Purchase recorded successfully.",
+  "movement": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "type": "purchase",
+    "quantity": 250,
+    "cost_per_unit": 15.00,
+    "total_cost": 3750.00,
+    "product_variant": {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "name": "Black",
+      "sku": "WM-001-BLK"
+    },
+    "packaging_type": {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "name": "carton",
+      "display_name": "Carton (50 units)",
+      "units_per_package": 50
+    },
+    "to_location": {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f"
+    },
+    "created_at": "2024-01-15T14:00:00Z"
+  }
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="product_variant_id" type="string (UUID)" required>
+  ID of the product variant purchased
+</ParamField>
+
+<ParamField path="location_id" type="string (UUID)" required>
+  ID of inventory location receiving the stock
+</ParamField>
+
+<ParamField path="product_packaging_type_id" type="string (UUID)" required>
+  ID of the packaging type purchased (e.g., carton, pallet)
+</ParamField>
+
+<ParamField path="package_quantity" type="integer" required>
+  Number of packages purchased (minimum: 1)
+</ParamField>
+
+<ParamField path="cost_per_package" type="number" required>
+  Cost per package (minimum: 0)
+</ParamField>
+
+<ParamField path="notes" type="string">
+  Purchase notes, invoice numbers, etc. (max 1000 characters)
+</ParamField>
+
+<Note>
+  The system automatically calculates total base units using the packaging type's `units_per_package` value. For example, 5 cartons × 50 units = 250 total units.
+</Note>
+
+## Perform stock take
+
+Conduct physical inventory counts and automatically adjust discrepancies.
+
+<CodeGroup>
+```bash POST /stock-movements/stock-take
+curl -X POST https://api.shelfwise.com/stock-movements/stock-take \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "product_variant_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "inventory_location_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "actual_quantity": 95,
+    "notes": "Monthly inventory audit - January 2024"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "message": "Stock take completed. Adjustment recorded.",
+  "movement": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "type": "stock_take",
+    "quantity": 5,
+    "quantity_before": 100,
+    "quantity_after": 95,
+    "reason": "Stock take adjustment",
+    "notes": "Monthly inventory audit - January 2024",
+    "created_at": "2024-01-15T15:00:00Z"
+  }
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="product_variant_id" type="string (UUID)" required>
+  ID of the product variant being counted
+</ParamField>
+
+<ParamField path="inventory_location_id" type="string (UUID)" required>
+  ID of the inventory location being audited
+</ParamField>
+
+<ParamField path="actual_quantity" type="integer" required>
+  Actual physical count (minimum: 0)
+</ParamField>
+
+<ParamField path="notes" type="string">
+  Stock take notes (max 1000 characters)
+</ParamField>
+
+<Note>
+  If `actual_quantity` matches the system quantity, no movement is created and the response will indicate no adjustment was needed.
+</Note>
+
+## Get product variant stock history
+
+<CodeGroup>
+```bash GET /stock-movements/history/{variant_id}
+curl -X GET https://api.shelfwise.com/stock-movements/history/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "data": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "type": "purchase",
+      "quantity": 50,
+      "quantity_before": 100,
+      "quantity_after": 150,
+      "reason": "Stock replenishment",
+      "from_location": null,
+      "to_location": {
+        "location": {
+          "name": "Main Store"
+        }
+      },
+      "created_by": {
+        "first_name": "Jane"
+      },
+      "created_at": "2024-01-15T10:30:00Z"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "per_page": 20,
+    "total": 87
+  }
+}
+```
+</CodeGroup>
+
+Returns complete movement history for a specific product variant across all locations.
+
+## Export stock movements
+
+<CodeGroup>
+```bash GET /stock-movements/export
+curl -X GET "https://api.shelfwise.com/stock-movements/export?variant_id=9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f" \
+  -H "Authorization: Bearer {token}" \
+  --output stock-movements.csv
+```
+</CodeGroup>
+
+### Query parameters
+
+<ParamField query="variant_id" type="string (UUID)">
+  Filter export to specific product variant
+</ParamField>
+
+Exports all stock movements to CSV format with columns:
+- Date
+- Reference
+- Product
+- SKU
+- Variant
+- Type
+- Quantity
+- Before
+- After
+- From Location
+- To Location
+- Reason
+- Notes
+- Created By
+
+## Stock movement types
+
+<ResponseField name="purchase" type="string">
+  Stock received from supplier or purchase order
+</ResponseField>
+
+<ResponseField name="sale" type="string">
+  Stock sold to customer
+</ResponseField>
+
+<ResponseField name="adjustment_in" type="string">
+  Manual increase in stock quantity
+</ResponseField>
+
+<ResponseField name="adjustment_out" type="string">
+  Manual decrease in stock quantity
+</ResponseField>
+
+<ResponseField name="transfer_in" type="string">
+  Stock received from another location
+</ResponseField>
+
+<ResponseField name="transfer_out" type="string">
+  Stock sent to another location
+</ResponseField>
+
+<ResponseField name="return" type="string">
+  Stock returned from customer
+</ResponseField>
+
+<ResponseField name="damage" type="string">
+  Stock damaged or defective
+</ResponseField>
+
+<ResponseField name="loss" type="string">
+  Stock lost or stolen
+</ResponseField>
+
+<ResponseField name="stock_take" type="string">
+  Physical inventory count adjustment
+</ResponseField>
+
+<ResponseField name="purchase_order_shipped" type="string">
+  Stock shipped to buyer via purchase order (supplier side)
+</ResponseField>
+
+<ResponseField name="purchase_order_received" type="string">
+  Stock received from supplier via purchase order (buyer side)
+</ResponseField>
+
+<ResponseField name="purchase_order_reserved" type="string">
+  Stock reserved for approved purchase order
+</ResponseField>
+
+<ResponseField name="purchase_order_reservation_released" type="string">
+  Stock reservation released for cancelled purchase order
+</ResponseField>
+
+## Authorization
+
+Stock movement permissions:
+
+- **View movements**: Requires `viewAny` permission on StockMovement model
+- **Adjust stock**: Requires `adjustStock` permission (typically Inventory Clerk or above)
+- **Transfer stock**: Requires `transferStock` permission (typically Assistant Manager or above)
+- **Record purchase**: Requires `manage` permission on Product model (typically Store Manager or above)
+
+## Critical: Always use StockMovementService
+
+<Warning>
+  **IMPORTANT**: All stock changes MUST go through the `StockMovementService` to maintain audit trails. Direct database modifications will break inventory tracking and reporting.
+</Warning>
+
+Every stock movement is recorded with:
+- Movement type and quantity
+- Before/after quantities
+- Location information
+- User who performed the action
+- Reason and notes
+- Cost tracking (for purchases)
+- Timestamp
+
+This ensures complete auditability for inventory management, financial reporting, and compliance.

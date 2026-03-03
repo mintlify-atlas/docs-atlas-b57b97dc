@@ -1,0 +1,367 @@
+---
+title: Stock movements
+description: Track and audit all inventory changes with ShelfWise's comprehensive stock movement system
+---
+
+## Overview
+
+Stock movements provide a complete audit trail for all inventory changes in ShelfWise. Every stock adjustment, transfer, sale, or purchase is automatically recorded with details about the quantity, user, location, and reason for the change.
+
+<Warning>
+According to ShelfWise conventions (CLAUDE.md), **always use `StockMovementService`** for stock changes to ensure proper audit trails and tenant isolation.
+</Warning>
+
+## Movement types
+
+ShelfWise tracks 14 different types of stock movements:
+
+### Inbound movements
+
+| Type | Description | Use case |
+|------|-------------|----------|
+| **Purchase** | Stock received from supplier or purchase order | Recording new inventory purchases |
+| **Adjustment In** | Manual increase in stock quantity | Correcting undercounted stock |
+| **Transfer In** | Stock received from another location | Inter-location stock transfers |
+| **Return** | Stock returned from customer | Processing customer returns |
+| **PO Received** | Stock received from supplier via purchase order | B2B purchase order fulfillment |
+
+### Outbound movements
+
+| Type | Description | Use case |
+|------|-------------|----------|
+| **Sale** | Stock sold to customer | Processing sales orders |
+| **Adjustment Out** | Manual decrease in stock quantity | Correcting overcounted stock |
+| **Transfer Out** | Stock sent to another location | Inter-location stock transfers |
+| **Damage** | Stock damaged or defective | Writing off damaged goods |
+| **Loss** | Stock lost or stolen | Recording inventory shrinkage |
+| **PO Shipped** | Stock shipped to buyer via purchase order | Supplier fulfillment |
+
+### Adjustment movements
+
+| Type | Description | Use case |
+|------|-------------|----------|
+| **Stock Take** | Physical inventory count adjustment | Reconciling physical counts with system records |
+
+## Using StockMovementService
+
+All stock changes **must** go through the `StockMovementService` to maintain proper audit trails.
+
+### Adjusting stock
+
+Use `adjustStock()` for manual stock adjustments:
+
+```php
+use App\Services\StockMovementService;
+use App\Enums\StockMovementType;
+
+$service = app(StockMovementService::class);
+
+$movement = $service->adjustStock(
+    variant: $productVariant,
+    location: $inventoryLocation,
+    quantity: 50,
+    type: StockMovementType::ADJUSTMENT_IN,
+    user: auth()->user(),
+    reason: 'Found additional stock in warehouse',
+    notes: 'Located during Q1 audit'
+);
+```
+
+<Note>
+`adjustStock()` uses pessimistic locking to prevent race conditions during concurrent stock updates.
+</Note>
+
+### Transferring stock between locations
+
+Use `transferStock()` to move inventory between locations:
+
+```php
+$movements = $service->transferStock(
+    variant: $productVariant,
+    fromLocation: $warehouseLocation,
+    toLocation: $storeLocation,
+    quantity: 25,
+    user: auth()->user(),
+    reason: 'Restocking store',
+    notes: 'Weekly transfer'
+);
+
+// Returns array with 'out' and 'in' movements
+$outMovement = $movements['out'];
+$inMovement = $movements['in'];
+```
+
+<Info>
+Transfers create **two** stock movements with the same reference number: one for the outbound and one for the inbound transaction.
+</Info>
+
+### Recording purchases
+
+Use `recordPurchase()` to record inventory purchases with packaging context:
+
+```php
+$movement = $service->recordPurchase(
+    variant: $productVariant,
+    location: $inventoryLocation,
+    packageQuantity: 10, // 10 boxes
+    packagingType: $packagingType, // Each box contains 24 units
+    costPerPackage: 120.00,
+    user: auth()->user(),
+    notes: 'Invoice #INV-2024-001'
+);
+
+// Automatically calculates:
+// - Base units: 10 boxes × 24 units = 240 units
+// - Cost per base unit: $120 ÷ 24 = $5.00 per unit
+// - Updates variant's weighted average cost
+```
+
+### Recording sales
+
+Use `recordSale()` to record inventory sales:
+
+```php
+$movement = $service->recordSale(
+    variant: $productVariant,
+    location: $inventoryLocation,
+    quantity: 5,
+    packagingType: $packagingType,
+    user: auth()->user(),
+    referenceNumber: 'ORD-2024-12345',
+    notes: 'Customer order',
+    releaseReservation: true // Release reserved stock
+);
+```
+
+### Performing stock takes
+
+Use `stockTake()` to reconcile physical counts:
+
+```php
+$movement = $service->stockTake(
+    variant: $productVariant,
+    location: $inventoryLocation,
+    actualQuantity: 127,
+    user: auth()->user(),
+    notes: 'Q1 2024 physical count'
+);
+
+// Returns null if no adjustment needed
+if ($movement === null) {
+    // Physical count matches system records
+}
+```
+
+## Stock movement data structure
+
+Each stock movement record includes:
+
+```php
+[
+    'id' => 'uuid',
+    'tenant_id' => 'uuid',
+    'shop_id' => 'uuid',
+    'product_variant_id' => 'uuid',
+    'from_location_id' => 'uuid|null',
+    'to_location_id' => 'uuid|null',
+    'type' => StockMovementType,
+    'quantity' => 100,
+    'package_quantity' => 4,
+    'cost_per_package' => 50.00,
+    'cost_per_base_unit' => 2.00,
+    'quantity_before' => 250,
+    'quantity_after' => 350,
+    'reference_number' => 'ADJ-IN-01HPX9QF7VQRJ2K3M4N5P6Q7R8',
+    'reason' => 'Stock adjustment reason',
+    'notes' => 'Additional context',
+    'created_by' => 'user_uuid',
+    'created_at' => '2024-03-03T10:30:00Z',
+]
+```
+
+## Reference numbers
+
+Stock movements automatically generate unique reference numbers with prefixes:
+
+| Prefix | Movement Type |
+|--------|---------------|
+| `PUR-` | Purchase |
+| `SAL-` | Sale |
+| `ADJ-IN-` | Adjustment In |
+| `ADJ-OUT-` | Adjustment Out |
+| `TRF-` | Transfer In/Out (same reference for both) |
+| `RET-` | Return |
+| `DMG-` | Damage |
+| `LOSS-` | Loss |
+| `STK-` | Stock Take |
+| `PO-SHIP-` | Purchase Order Shipped |
+| `PO-RCV-` | Purchase Order Received |
+
+## Checking stock availability
+
+<Steps>
+
+<Step title="Check if stock is available">
+
+```php
+$isAvailable = $service->checkStockAvailability(
+    variant: $productVariant,
+    quantity: 100,
+    shopId: $shop->id
+);
+
+if (!$isAvailable) {
+    throw new Exception('Insufficient stock');
+}
+```
+
+</Step>
+
+<Step title="Get available stock quantity">
+
+```php
+$availableQty = $service->getAvailableStock(
+    variant: $productVariant,
+    shopId: $shop->id
+);
+
+// Returns PHP_INT_MAX if product doesn't track stock
+```
+
+</Step>
+
+</Steps>
+
+## Multi-tenancy and security
+
+<Warning>
+All stock movement queries **must** filter by `tenant_id` for proper tenant isolation.
+</Warning>
+
+### Querying movements
+
+```php
+// Always use tenant-scoped queries
+$movements = StockMovement::query()
+    ->where('tenant_id', auth()->user()->tenant_id)
+    ->whereIn('shop_id', $shopIds)
+    ->whereBetween('created_at', [$startDate, $endDate])
+    ->with(['productVariant.product', 'shop', 'createdBy'])
+    ->latest()
+    ->paginate(25);
+```
+
+### Scope methods
+
+Use built-in scope methods for filtering:
+
+```php
+// Filter by tenant
+$movements = StockMovement::query()
+    ->forTenant($tenantId)
+    ->get();
+
+// Filter by shop
+$movements = StockMovement::query()
+    ->forShop($shopId)
+    ->get();
+
+// Filter by variant
+$movements = StockMovement::query()
+    ->forVariant($variantId)
+    ->get();
+
+// Filter by type
+$movements = StockMovement::query()
+    ->ofType(StockMovementType::PURCHASE)
+    ->get();
+```
+
+## Best practices
+
+<Steps>
+
+<Step title="Always use the service layer">
+
+Never modify inventory quantities directly. Always use `StockMovementService` methods to ensure:
+- Proper audit trails
+- Transactional consistency
+- Race condition prevention
+- Reorder alert updates
+
+</Step>
+
+<Step title="Provide meaningful context">
+
+Always include:
+- **Reason**: Why the stock change occurred
+- **Notes**: Additional context for auditing
+- **Reference numbers**: Link to related orders, invoices, or documents
+
+</Step>
+
+<Step title="Handle exceptions properly">
+
+```php
+try {
+    $movement = $service->adjustStock(
+        variant: $variant,
+        location: $location,
+        quantity: $quantity,
+        type: $type,
+        user: $user,
+        reason: $reason
+    );
+} catch (Exception $e) {
+    // Handle insufficient stock errors
+    Log::error('Stock adjustment failed', [
+        'error' => $e->getMessage(),
+        'variant_id' => $variant->id,
+    ]);
+    throw $e;
+}
+```
+
+</Step>
+
+<Step title="Use transactions for related operations">
+
+When creating orders or transfers with multiple items, wrap operations in database transactions:
+
+```php
+DB::transaction(function () use ($orderItems, $user) {
+    foreach ($orderItems as $item) {
+        $this->stockMovementService->recordSale(
+            variant: $item->variant,
+            location: $item->location,
+            quantity: $item->quantity,
+            user: $user
+        );
+    }
+});
+```
+
+</Step>
+
+</Steps>
+
+## Reporting on stock movements
+
+Use the `ReportService` to generate stock movement reports:
+
+```php
+use App\Services\ReportService;
+
+$reportService = app(ReportService::class);
+
+$report = $reportService->getStockMovementReport(
+    shopIds: collect([$shop->id]),
+    startDate: now()->startOfMonth(),
+    endDate: now()->endOfMonth(),
+    productId: $product->id, // Optional
+    movementType: 'purchase', // Optional
+    perPage: 25
+);
+```
+
+See [Reports and analytics](/advanced/reports-and-analytics) for detailed reporting options.

@@ -1,0 +1,517 @@
+---
+title: Products API
+description: Manage products, variants, and inventory across your ShelfWise multi-tenant platform
+---
+
+## Overview
+
+The Products API allows you to manage products, product variants, categories, and packaging types. All endpoints require authentication via Laravel Sanctum and enforce tenant isolation.
+
+## Authentication
+
+All API requests must include a valid bearer token:
+
+```bash
+Authorization: Bearer {your-token}
+```
+
+## List all products
+
+<CodeGroup>
+```bash GET /products
+curl -X GET https://api.shelfwise.com/products \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "data": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "name": "Wireless Bluetooth Headphones",
+      "description": "Premium over-ear headphones with noise cancellation",
+      "slug": "wireless-bluetooth-headphones",
+      "is_active": true,
+      "shop_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "category_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "product_type_slug": "physical",
+      "variants_count": 3,
+      "type": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "slug": "physical",
+        "label": "Physical Product"
+      },
+      "category": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Electronics",
+        "slug": "electronics"
+      },
+      "shop": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Main Store",
+        "slug": "main-store"
+      },
+      "images": [
+        {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "url": "https://cdn.shelfwise.com/products/headphones.jpg",
+          "order": 1
+        }
+      ],
+      "created_at": "2024-01-15T10:30:00Z",
+      "updated_at": "2024-01-15T10:30:00Z"
+    }
+  ],
+  "links": {
+    "first": "https://api.shelfwise.com/products?page=1",
+    "last": "https://api.shelfwise.com/products?page=5",
+    "prev": null,
+    "next": "https://api.shelfwise.com/products?page=2"
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 5,
+    "per_page": 20,
+    "to": 20,
+    "total": 95
+  }
+}
+```
+</CodeGroup>
+
+<ResponseField name="data" type="array">
+  Array of product objects with their relationships
+  
+  <Expandable title="Product object">
+    <ResponseField name="id" type="string (UUID)">
+      Unique product identifier
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Product name (max 255 characters)
+    </ResponseField>
+    
+    <ResponseField name="description" type="string | null">
+      Detailed product description
+    </ResponseField>
+    
+    <ResponseField name="slug" type="string">
+      URL-friendly product identifier
+    </ResponseField>
+    
+    <ResponseField name="is_active" type="boolean">
+      Whether the product is currently active and available for sale
+    </ResponseField>
+    
+    <ResponseField name="shop_id" type="string (UUID)">
+      ID of the shop this product belongs to
+    </ResponseField>
+    
+    <ResponseField name="category_id" type="string (UUID) | null">
+      ID of the product category
+    </ResponseField>
+    
+    <ResponseField name="product_type_slug" type="string">
+      Type identifier: `physical`, `digital`, `service`, etc.
+    </ResponseField>
+    
+    <ResponseField name="variants_count" type="integer">
+      Number of variants for this product
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get a single product
+
+<CodeGroup>
+```bash GET /products/{id}
+curl -X GET https://api.shelfwise.com/products/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "name": "Wireless Bluetooth Headphones",
+  "description": "Premium over-ear headphones with noise cancellation",
+  "slug": "wireless-bluetooth-headphones",
+  "is_active": true,
+  "shop_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "category_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "product_type_slug": "physical",
+  "custom_attributes": {
+    "warranty_months": 24,
+    "manufacturer": "AudioTech"
+  },
+  "type": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "slug": "physical",
+    "label": "Physical Product"
+  },
+  "category": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "Electronics",
+    "slug": "electronics"
+  },
+  "shop": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "Main Store",
+    "slug": "main-store"
+  },
+  "variants": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "product_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "name": "Black",
+      "sku": "BT-HEADPHONES-BLK",
+      "barcode": "5012345678901",
+      "price": 129.99,
+      "cost_price": 65.00,
+      "base_unit_name": "piece",
+      "is_active": true,
+      "attributes": {
+        "color": "Black"
+      },
+      "inventory_locations": [
+        {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "quantity": 45,
+          "reserved_quantity": 5,
+          "available_quantity": 40,
+          "location": {
+            "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+            "name": "Main Store"
+          }
+        }
+      ],
+      "packaging_types": [
+        {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "name": "unit",
+          "display_name": "Single Unit",
+          "units_per_package": 1,
+          "price": 129.99,
+          "cost_price": 65.00,
+          "is_base_unit": true,
+          "is_sealed_package": false,
+          "can_break_down": false,
+          "display_order": 1
+        },
+        {
+          "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+          "name": "carton",
+          "display_name": "Carton (12 units)",
+          "units_per_package": 12,
+          "price": 1499.88,
+          "cost_price": 750.00,
+          "is_base_unit": false,
+          "is_sealed_package": true,
+          "can_break_down": true,
+          "display_order": 2
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "url": "https://cdn.shelfwise.com/products/headphones.jpg",
+      "order": 1
+    }
+  ],
+  "created_at": "2024-01-15T10:30:00Z",
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+</CodeGroup>
+
+## Create a product
+
+<CodeGroup>
+```bash POST /products
+curl -X POST https://api.shelfwise.com/products \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "shop_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "product_type_slug": "physical",
+    "category_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "Wireless Mouse",
+    "description": "Ergonomic wireless mouse with 6 buttons",
+    "has_variants": false,
+    "sku": "WM-001",
+    "price": 29.99,
+    "cost_price": 15.00,
+    "barcode": "5012345678902",
+    "base_unit_name": "piece",
+    "packaging_types": [
+      {
+        "name": "unit",
+        "display_name": "Single Unit",
+        "units_per_package": 1,
+        "price": 29.99,
+        "cost_price": 15.00,
+        "is_base_unit": true,
+        "can_break_down": false,
+        "display_order": 1
+      }
+    ]
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "name": "Wireless Mouse",
+  "description": "Ergonomic wireless mouse with 6 buttons",
+  "slug": "wireless-mouse",
+  "is_active": true,
+  "shop_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "category_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "product_type_slug": "physical",
+  "created_at": "2024-01-15T10:30:00Z",
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="shop_id" type="string (UUID)" required>
+  ID of the shop this product belongs to. Must be within your tenant.
+</ParamField>
+
+<ParamField path="product_type_slug" type="string" required>
+  Product type identifier: `physical`, `digital`, `service`, etc.
+</ParamField>
+
+<ParamField path="category_id" type="string (UUID)">
+  ID of the product category. Must belong to your tenant.
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  Product name (max 255 characters)
+</ParamField>
+
+<ParamField path="description" type="string">
+  Detailed product description
+</ParamField>
+
+<ParamField path="has_variants" type="boolean" default="false">
+  Whether this product has multiple variants
+</ParamField>
+
+<ParamField path="custom_attributes" type="object">
+  Product type-specific custom attributes (validated based on product type schema)
+</ParamField>
+
+### For products without variants
+
+<ParamField path="sku" type="string" required>
+  Stock Keeping Unit - must be unique within your tenant
+</ParamField>
+
+<ParamField path="price" type="number" required>
+  Selling price (minimum: 0)
+</ParamField>
+
+<ParamField path="cost_price" type="number">
+  Cost price for profit calculations (minimum: 0)
+</ParamField>
+
+<ParamField path="barcode" type="string">
+  Product barcode - must be unique within your tenant
+</ParamField>
+
+<ParamField path="base_unit_name" type="string" required>
+  Base unit name (e.g., "piece", "kg", "liter") - max 50 characters
+</ParamField>
+
+<ParamField path="packaging_types" type="array">
+  Array of packaging type configurations
+  
+  <Expandable title="Packaging type fields">
+    <ParamField path="name" type="string" required>
+      Packaging name (max 100 characters)
+    </ParamField>
+    
+    <ParamField path="display_name" type="string">
+      Display name for customer-facing views (max 100 characters)
+    </ParamField>
+    
+    <ParamField path="units_per_package" type="integer" required>
+      Number of base units per package (minimum: 1)
+    </ParamField>
+    
+    <ParamField path="price" type="number" required>
+      Price for this packaging type (minimum: 0)
+    </ParamField>
+    
+    <ParamField path="cost_price" type="number">
+      Cost price (minimum: 0)
+    </ParamField>
+    
+    <ParamField path="is_base_unit" type="boolean" default="false">
+      Whether this is the base unit packaging
+    </ParamField>
+    
+    <ParamField path="is_sealed_package" type="boolean" default="false">
+      Whether package must be sold as a sealed unit
+    </ParamField>
+    
+    <ParamField path="can_break_down" type="boolean" default="false">
+      Whether package can be broken down into base units
+    </ParamField>
+    
+    <ParamField path="min_order_quantity" type="integer">
+      Minimum order quantity for this packaging (minimum: 1)
+    </ParamField>
+    
+    <ParamField path="display_order" type="integer">
+      Display order in lists (minimum: 0)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### For products with variants
+
+<ParamField path="variants" type="array" required>
+  Array of product variant configurations (minimum: 1)
+  
+  <Expandable title="Variant fields">
+    <ParamField path="sku" type="string" required>
+      Unique SKU for this variant
+    </ParamField>
+    
+    <ParamField path="name" type="string">
+      Variant name (e.g., "Red", "Large")
+    </ParamField>
+    
+    <ParamField path="price" type="number" required>
+      Selling price (minimum: 0)
+    </ParamField>
+    
+    <ParamField path="cost_price" type="number">
+      Cost price (minimum: 0)
+    </ParamField>
+    
+    <ParamField path="barcode" type="string">
+      Variant barcode (must be unique)
+    </ParamField>
+    
+    <ParamField path="attributes" type="object">
+      Variant attributes (e.g., `{\"color\": \"Red\", \"size\": \"Large\"}`)
+    </ParamField>
+    
+    <ParamField path="base_unit_name" type="string" required>
+      Base unit for this variant (max 50 characters)
+    </ParamField>
+    
+    <ParamField path="packaging_types" type="array">
+      Array of packaging configurations (same structure as non-variant products)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Update a product
+
+<CodeGroup>
+```bash PUT /products/{id}
+curl -X PUT https://api.shelfwise.com/products/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Premium Wireless Mouse",
+    "description": "Ergonomic wireless mouse with 6 programmable buttons",
+    "category_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "is_active": true
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "name": "Premium Wireless Mouse",
+  "description": "Ergonomic wireless mouse with 6 programmable buttons",
+  "slug": "premium-wireless-mouse",
+  "is_active": true,
+  "updated_at": "2024-01-15T14:20:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="name" type="string">
+  Product name (max 255 characters)
+</ParamField>
+
+<ParamField path="description" type="string">
+  Product description
+</ParamField>
+
+<ParamField path="category_id" type="string (UUID)">
+  Category ID (must belong to your tenant)
+</ParamField>
+
+<ParamField path="is_active" type="boolean">
+  Active status
+</ParamField>
+
+<ParamField path="custom_attributes" type="object">
+  Product type-specific attributes
+</ParamField>
+
+<Note>
+  **Note:** The `product_type_slug` cannot be changed after product creation. Variants and SKUs are managed through separate endpoints.
+</Note>
+
+## Delete a product
+
+<CodeGroup>
+```bash DELETE /products/{id}
+curl -X DELETE https://api.shelfwise.com/products/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "message": "Product deleted successfully."
+}
+```
+</CodeGroup>
+
+<Warning>
+  Deleting a product will also delete all associated variants, inventory locations, and stock movement history. This action cannot be undone.
+</Warning>
+
+## Authorization
+
+All product endpoints enforce policy-based authorization:
+
+- **List products**: Requires `viewAny` permission on Product model
+- **View product**: Requires `view` permission on specific product
+- **Create product**: Requires `create` permission on Product model
+- **Update product**: Requires `manage` permission on specific product
+- **Delete product**: Requires `delete` permission on specific product
+
+Permissions are based on your role within the tenant's 8-level hierarchy:
+
+1. Super Admin (999)
+2. Owner (100)
+3. General Manager (80)
+4. Store Manager (60)
+5. Assistant Manager (50)
+6. Sales Rep (40)
+7. Inventory Clerk (30)
+8. Cashier (30)
+
+## Tenant isolation
+
+All queries are automatically scoped to your authenticated user's `tenant_id`. You cannot access or modify products belonging to other tenants.

@@ -1,0 +1,508 @@
+---
+title: Customers API
+description: Manage customer accounts, credit limits, and purchase history in your ShelfWise tenant
+---
+
+## Overview
+
+The Customers API enables complete customer management including account creation, profile updates, credit limit management, and purchase history tracking. Customers are separate from staff users and are scoped to your tenant.
+
+## Authentication
+
+All API requests must include a valid bearer token:
+
+```bash
+Authorization: Bearer {your-token}
+```
+
+## List all customers
+
+<CodeGroup>
+```bash GET /customers
+curl -X GET "https://api.shelfwise.com/customers?search=john&status=active" \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "data": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "first_name": "John",
+      "last_name": "Doe",
+      "full_name": "John Doe",
+      "email": "john.doe@example.com",
+      "phone": "+1234567890",
+      "is_active": true,
+      "marketing_opt_in": true,
+      "credit_limit": 5000.00,
+      "credit_balance": 1250.50,
+      "available_credit": 3749.50,
+      "total_spent": 12450.00,
+      "total_orders": 24,
+      "preferred_shop": {
+        "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+        "name": "Main Store",
+        "slug": "main-store"
+      },
+      "created_at": "2023-06-15T08:00:00Z",
+      "updated_at": "2024-01-15T10:30:00Z"
+    }
+  ],
+  "links": {
+    "first": "https://api.shelfwise.com/customers?page=1",
+    "last": "https://api.shelfwise.com/customers?page=12",
+    "prev": null,
+    "next": "https://api.shelfwise.com/customers?page=2"
+  },
+  "meta": {
+    "current_page": 1,
+    "per_page": 20,
+    "total": 234
+  }
+}
+```
+</CodeGroup>
+
+### Query parameters
+
+<ParamField query="search" type="string">
+  Search by name, email, or phone number
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by status: `active`, `inactive`
+</ParamField>
+
+<ParamField query="has_credit" type="boolean">
+  Filter customers with credit balance: `true`, `false`
+</ParamField>
+
+<ParamField query="shop_id" type="string (UUID)">
+  Filter by preferred shop
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Sort field: `name`, `email`, `created_at`, `total_spent`
+</ParamField>
+
+<ParamField query="direction" type="string">
+  Sort direction: `asc`, `desc`
+</ParamField>
+
+<ResponseField name="data" type="array">
+  Array of customer objects
+  
+  <Expandable title="Customer object">
+    <ResponseField name="id" type="string (UUID)">
+      Unique customer identifier
+    </ResponseField>
+    
+    <ResponseField name="first_name" type="string">
+      Customer's first name
+    </ResponseField>
+    
+    <ResponseField name="last_name" type="string">
+      Customer's last name
+    </ResponseField>
+    
+    <ResponseField name="full_name" type="string">
+      Computed full name
+    </ResponseField>
+    
+    <ResponseField name="email" type="string">
+      Customer's email address (unique within tenant)
+    </ResponseField>
+    
+    <ResponseField name="phone" type="string | null">
+      Customer's phone number
+    </ResponseField>
+    
+    <ResponseField name="is_active" type="boolean">
+      Whether customer account is active
+    </ResponseField>
+    
+    <ResponseField name="marketing_opt_in" type="boolean">
+      Whether customer opted in to marketing communications
+    </ResponseField>
+    
+    <ResponseField name="credit_limit" type="number">
+      Maximum credit limit allowed for this customer
+    </ResponseField>
+    
+    <ResponseField name="credit_balance" type="number">
+      Current outstanding credit balance
+    </ResponseField>
+    
+    <ResponseField name="available_credit" type="number">
+      Available credit (credit_limit - credit_balance)
+    </ResponseField>
+    
+    <ResponseField name="total_spent" type="number">
+      Lifetime total spent by customer
+    </ResponseField>
+    
+    <ResponseField name="total_orders" type="integer">
+      Total number of orders placed
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Get a single customer
+
+<CodeGroup>
+```bash GET /customers/{id}
+curl -X GET https://api.shelfwise.com/customers/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "first_name": "John",
+  "last_name": "Doe",
+  "full_name": "John Doe",
+  "email": "john.doe@example.com",
+  "phone": "+1234567890",
+  "is_active": true,
+  "marketing_opt_in": true,
+  "credit_limit": 5000.00,
+  "credit_balance": 1250.50,
+  "available_credit": 3749.50,
+  "total_spent": 12450.00,
+  "total_orders": 24,
+  "preferred_shop": {
+    "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "name": "Main Store",
+    "slug": "main-store"
+  },
+  "addresses": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "street": "123 Main Street",
+      "city": "New York",
+      "state": "NY",
+      "postal_code": "10001",
+      "country": "United States",
+      "is_default": true,
+      "type": "billing"
+    }
+  ],
+  "recent_orders": [
+    {
+      "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+      "order_number": "ORD-2024-00123",
+      "total_amount": 299.98,
+      "status": "delivered",
+      "created_at": "2024-01-10T14:30:00Z"
+    }
+  ],
+  "created_at": "2023-06-15T08:00:00Z",
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+</CodeGroup>
+
+## Create a customer
+
+<CodeGroup>
+```bash POST /customers
+curl -X POST https://api.shelfwise.com/customers \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "first_name": "Jane",
+    "last_name": "Smith",
+    "email": "jane.smith@example.com",
+    "phone": "+1234567891",
+    "password": "SecurePass123!",
+    "preferred_shop_id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+    "is_active": true,
+    "marketing_opt_in": true,
+    "credit_limit": 2500.00,
+    "address": {
+      "street": "456 Oak Avenue",
+      "city": "Los Angeles",
+      "state": "CA",
+      "postal_code": "90001"
+    }
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "first_name": "Jane",
+  "last_name": "Smith",
+  "full_name": "Jane Smith",
+  "email": "jane.smith@example.com",
+  "phone": "+1234567891",
+  "is_active": true,
+  "credit_limit": 2500.00,
+  "created_at": "2024-01-15T15:00:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="first_name" type="string" required>
+  Customer's first name (max 255 characters)
+</ParamField>
+
+<ParamField path="last_name" type="string" required>
+  Customer's last name (max 255 characters)
+</ParamField>
+
+<ParamField path="email" type="string" required>
+  Customer's email address. Must be unique within your tenant.
+</ParamField>
+
+<ParamField path="phone" type="string">
+  Customer's phone number (max 50 characters)
+</ParamField>
+
+<ParamField path="password" type="string" required>
+  Account password. Must be at least 8 characters with mixed case and numbers.
+</ParamField>
+
+<ParamField path="preferred_shop_id" type="string (UUID)">
+  ID of customer's preferred shop. Must belong to your tenant.
+</ParamField>
+
+<ParamField path="is_active" type="boolean" default="true">
+  Whether the customer account is active
+</ParamField>
+
+<ParamField path="marketing_opt_in" type="boolean" default="false">
+  Whether customer opted in to marketing communications
+</ParamField>
+
+<ParamField path="credit_limit" type="number" default="0">
+  Maximum credit limit for this customer (minimum: 0)
+</ParamField>
+
+<ParamField path="address" type="object">
+  Customer's address information
+  
+  <Expandable title="Address fields">
+    <ParamField path="street" type="string" required>
+      Street address (max 255 characters)
+    </ParamField>
+    
+    <ParamField path="city" type="string" required>
+      City name (max 255 characters)
+    </ParamField>
+    
+    <ParamField path="state" type="string" required>
+      State or province (max 255 characters)
+    </ParamField>
+    
+    <ParamField path="postal_code" type="string" required>
+      Postal or ZIP code (max 20 characters)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Update a customer
+
+<CodeGroup>
+```bash PUT /customers/{id}
+curl -X PUT https://api.shelfwise.com/customers/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "phone": "+1234567899",
+    "marketing_opt_in": false,
+    "address": {
+      "street": "789 New Street",
+      "city": "New York",
+      "state": "NY",
+      "postal_code": "10002"
+    }
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "first_name": "John",
+  "last_name": "Doe",
+  "email": "john.doe@example.com",
+  "phone": "+1234567899",
+  "marketing_opt_in": false,
+  "updated_at": "2024-01-15T16:00:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+All parameters are optional. Only include fields you want to update.
+
+<ParamField path="first_name" type="string">
+  Customer's first name (max 255 characters)
+</ParamField>
+
+<ParamField path="last_name" type="string">
+  Customer's last name (max 255 characters)
+</ParamField>
+
+<ParamField path="email" type="string">
+  Customer's email address. Must be unique within your tenant.
+</ParamField>
+
+<ParamField path="phone" type="string">
+  Customer's phone number (max 50 characters)
+</ParamField>
+
+<ParamField path="preferred_shop_id" type="string (UUID)">
+  ID of customer's preferred shop
+</ParamField>
+
+<ParamField path="is_active" type="boolean">
+  Whether the customer account is active
+</ParamField>
+
+<ParamField path="marketing_opt_in" type="boolean">
+  Marketing opt-in preference
+</ParamField>
+
+<ParamField path="credit_limit" type="number">
+  Credit limit (minimum: 0)
+</ParamField>
+
+<ParamField path="address" type="object">
+  Address information (same structure as create)
+</ParamField>
+
+## Update customer credit limit
+
+<CodeGroup>
+```bash POST /customers/{id}/credit-limit
+curl -X POST https://api.shelfwise.com/customers/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f/credit-limit \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "credit_limit": 7500.00
+  }'
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "credit_limit": 7500.00,
+  "credit_balance": 1250.50,
+  "available_credit": 6249.50,
+  "updated_at": "2024-01-15T16:30:00Z"
+}
+```
+</CodeGroup>
+
+### Request parameters
+
+<ParamField path="credit_limit" type="number" required>
+  New credit limit (minimum: 0)
+</ParamField>
+
+<Note>
+  Updating credit limits requires the `manage` permission on the customer, typically restricted to managers and above.
+</Note>
+
+## Toggle customer status
+
+<CodeGroup>
+```bash POST /customers/{id}/toggle-status
+curl -X POST https://api.shelfwise.com/customers/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f/toggle-status \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "id": "9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f",
+  "is_active": false,
+  "updated_at": "2024-01-15T17:00:00Z"
+}
+```
+</CodeGroup>
+
+Toggles the customer's active status between `true` and `false`.
+
+## Delete a customer
+
+<CodeGroup>
+```bash DELETE /customers/{id}
+curl -X DELETE https://api.shelfwise.com/customers/9c8e7f6a-5d4c-3b2a-1e0f-9d8c7b6a5e4f \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "message": "Customer 'John Doe' has been deleted successfully."
+}
+```
+</CodeGroup>
+
+<Warning>
+  Deleting a customer will remove all associated data including addresses and credit history. Orders will be preserved but marked as belonging to a deleted customer.
+</Warning>
+
+## Generate quick customer data
+
+<CodeGroup>
+```bash GET /customers/generate-data
+curl -X GET https://api.shelfwise.com/customers/generate-data \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+```json Response
+{
+  "first_name": "Michael",
+  "last_name": "Johnson",
+  "email": "michael.johnson.87632@example.com",
+  "phone": "+1234567892"
+}
+```
+</CodeGroup>
+
+Generates random customer data for rapid testing or bulk customer creation. Email addresses are guaranteed to be unique within your tenant.
+
+## Customer statistics
+
+When listing customers, the response includes tenant-wide statistics:
+
+```json
+{
+  "statistics": {
+    "total_customers": 234,
+    "active_customers": 198,
+    "inactive_customers": 36,
+    "customers_with_credit": 45,
+    "total_credit_outstanding": 125430.50,
+    "total_lifetime_value": 3456789.00
+  }
+}
+```
+
+## Authorization
+
+All customer endpoints enforce policy-based authorization:
+
+- **List customers**: Requires `viewAny` permission
+- **View customer**: Requires `view` permission on specific customer
+- **Create customer**: Requires `create` permission
+- **Update customer**: Requires `update` permission on specific customer
+- **Delete customer**: Requires `delete` permission on specific customer
+- **Manage credit**: Requires `manage` permission (typically Store Manager or above)
+
+## Tenant isolation
+
+Customers are strictly isolated by `tenant_id`. You cannot access or modify customers from other tenants. All email uniqueness constraints are scoped to your tenant.

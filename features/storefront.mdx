@@ -1,0 +1,339 @@
+---
+title: Online storefront
+description: Launch your e-commerce store with ShelfWise's integrated storefront featuring product listings, shopping cart, and online ordering.
+---
+
+ShelfWise includes a built-in e-commerce storefront that connects directly to your inventory system. List products online, accept orders, and manage fulfillment all from one platform.
+
+## Storefront setup
+
+Launch your online store with minimal configuration.
+
+<Steps>
+  <Step title="Configure storefront settings">
+    Set up your store name, description, logo, and branding. Configure your domain or subdomain for the storefront.
+  </Step>
+  
+  <Step title="Enable online products">
+    Mark which product variants should be available online. Set maximum order quantities and online-only pricing if needed.
+  </Step>
+  
+  <Step title="Configure payment methods">
+    Enable payment gateways (Paystack, Flutterwave, OPay, cryptocurrency). Set up your merchant accounts.
+  </Step>
+  
+  <Step title="Set up shipping">
+    Configure shipping zones, rates, and delivery options. Define your delivery coverage areas.
+  </Step>
+</Steps>
+
+## Product listings
+
+Display your products with rich information and images.
+
+### Featured products
+
+Highlight your best sellers and promotions:
+
+- Mark products as featured in product settings
+- Display up to 8 featured products on homepage
+- Manual display order configuration
+- Falls back to newest products if no featured items
+- Automatic cache for fast loading
+
+### Product pages
+
+Rich product detail pages include:
+
+<CardGroup cols={2}>
+  <Card title="Product information" icon="info-circle">
+    Product name, description, category, and specifications. Custom attributes based on product type.
+  </Card>
+  
+  <Card title="Variant selection" icon="layer-group">
+    Choose from available variants (size, color, etc.). Real-time price and stock updates based on selection.
+  </Card>
+  
+  <Card title="Images and media" icon="images">
+    Multiple product images with zoom capability. Variant-specific images update on selection.
+  </Card>
+  
+  <Card title="Pricing and availability" icon="tag">
+    Current price, stock status, and estimated delivery. Maximum order quantity indicators.
+  </Card>
+</CardGroup>
+
+### Product catalog
+
+Browse and search your product collection:
+
+- **Category navigation**: Browse by product category
+- **Search functionality**: Find products by name, description, or keywords
+- **Filters**: Filter by price range, availability, category
+- **Sorting options**: Sort by name, price (low/high), newest, featured
+- **Pagination**: Configurable items per page (default: 12)
+
+<Info>
+  Only products marked as "active" with online-available variants appear on the storefront. Stock levels update in real-time as orders are placed.
+</Info>
+
+## Shopping experience
+
+Streamlined shopping process from product discovery to checkout.
+
+### Shopping cart
+
+Manage cart contents:
+
+- Add products with variant selection
+- Update quantities (validated against stock)
+- Choose packaging types for wholesale items
+- Apply discount codes
+- View cart total with taxes
+- Save cart for later
+
+### Product search
+
+Find products quickly:
+
+- Search by product name
+- Search by product description
+- SEO keyword matching
+- Fuzzy search for typos
+- Category filtering
+- Live search results
+
+### Category browsing
+
+Organize products by category:
+
+- Hierarchical category structure
+- Product count per category
+- Category images and descriptions
+- SEO-friendly category pages
+- Custom category ordering
+
+## Product availability
+
+Manage what customers can see and purchase online.
+
+### Visibility controls
+
+Multi-level product visibility:
+
+1. **Product level**: Product must be active
+2. **Variant level**: Variant must be marked as available online
+3. **Stock level**: Must have available stock (or allow backorders)
+
+### Stock display
+
+Customers see real-time availability:
+
+- "In Stock" with quantity available
+- "Low Stock" when below threshold
+- "Out of Stock" when unavailable
+- "Backorder" if backorders allowed
+- Estimated restock dates (if configured)
+
+<Warning>
+  When customers add items to cart, stock is not reserved until checkout. High-demand items may sell out between adding to cart and completing checkout.
+</Warning>
+
+## Related products
+
+Increase sales with product recommendations.
+
+- **Same category**: Show up to 4 products from same category
+- **Automatic selection**: System chooses related items
+- **Cached results**: Fast loading with 30-minute cache
+- **Exclude current product**: Don't show the product already being viewed
+
+## Services
+
+Offer services alongside products.
+
+### Service listings
+
+Display service offerings:
+
+- Browse available services
+- Service categories and filtering
+- Service variant selection
+- Pricing with add-ons
+- Booking/scheduling (if configured)
+- Material and customization options
+
+### Service variants
+
+Flexible service configuration:
+
+- Base service price
+- Material options with pricing
+- Add-ons (rush service, premium options)
+- Duration and scheduling
+- Service descriptions and images
+
+<Info>
+  Services can be mixed with products in the same order. Services don't affect inventory but are included in order totals and reporting.
+</Info>
+
+## Checkout process
+
+Smooth checkout with multiple payment options.
+
+### Checkout flow
+
+<Steps>
+  <Step title="Customer information">
+    Login to existing account or checkout as guest. Enter shipping and billing information.
+  </Step>
+  
+  <Step title="Shipping method">
+    Select delivery option and view shipping costs. Choose pickup or delivery.
+  </Step>
+  
+  <Step title="Payment method">
+    Choose payment gateway or cash on delivery. Enter payment information securely.
+  </Step>
+  
+  <Step title="Order review">
+    Review cart contents, pricing, and delivery details. Add order notes if needed.
+  </Step>
+  
+  <Step title="Place order">
+    Submit order and receive confirmation. Redirected to payment gateway if online payment selected.
+  </Step>
+</Steps>
+
+### Payment gateways
+
+Integrated payment processing:
+
+<Tabs>
+  <Tab title="Paystack">
+    Popular Nigerian payment processor.
+    
+    - Card payments (Visa, Mastercard, Verve)
+    - Bank transfers
+    - Mobile money
+    - USSD payments
+  </Tab>
+  
+  <Tab title="Flutterwave">
+    Multi-currency payment gateway.
+    
+    - International cards accepted
+    - Multiple African currencies
+    - Bank transfers
+    - Mobile money networks
+  </Tab>
+  
+  <Tab title="OPay">
+    Mobile payment platform.
+    
+    - OPay wallet payments
+    - Bank transfers
+    - Card payments
+    - Fast settlement
+  </Tab>
+  
+  <Tab title="Cryptocurrency">
+    Accept crypto payments.
+    
+    - Bitcoin (BTC)
+    - Ethereum (ETH)
+    - USDT (Tether)
+    - Automatic conversion to local currency
+  </Tab>
+</Tabs>
+
+### Cash on delivery
+
+Offer payment upon delivery:
+
+- No upfront payment required
+- Cash payment to delivery person
+- Risk management settings
+- Limit by customer or order value
+- Verification requirements
+
+## Order management
+
+Storefront orders integrate with your order management system.
+
+### Order processing
+
+Online orders follow standard workflow:
+
+1. **Pending**: Order received, awaiting confirmation
+2. **Confirmed**: Stock reserved, ready for processing
+3. **Processing**: Being prepared for shipment
+4. **Packed**: Ready for delivery
+5. **Shipped**: Out for delivery with tracking
+6. **Delivered**: Received by customer
+
+### Customer notifications
+
+Automatic email updates:
+
+- Order confirmation
+- Payment received
+- Order shipped with tracking
+- Delivery confirmation
+- Order cancellation (if applicable)
+
+## Customer accounts
+
+Registered customers get enhanced features.
+
+### Account benefits
+
+- **Order history**: View past and current orders
+- **Saved addresses**: Quick checkout with saved addresses
+- **Wishlist**: Save products for later
+- **Reorder**: Repeat previous orders easily
+- **Account balance**: View store credit and loyalty points
+- **Preferences**: Manage notification settings
+
+### Guest checkout
+
+Quick purchases without registration:
+
+- Minimal information required
+- Email for order updates
+- Option to create account after purchase
+- Order tracking via email link
+
+## Storefront customization
+
+Brand your online store:
+
+- **Logo and colors**: Match your brand identity
+- **Custom domain**: Use your own domain name
+- **Homepage layout**: Feature products and categories
+- **About page**: Tell your store's story
+- **Policies**: Terms, privacy policy, shipping policy
+- **Contact information**: Help customers reach you
+
+## SEO optimization
+
+Improve search engine visibility:
+
+- **Product SEO**: Custom titles, descriptions, keywords
+- **Category SEO**: Optimized category pages
+- **URL structure**: Clean, readable URLs
+- **Meta tags**: Proper meta description and tags
+- **Sitemap**: Auto-generated XML sitemap
+- **Schema markup**: Structured data for rich results
+
+## Storefront analytics
+
+Track online store performance:
+
+- Total online sales
+- Conversion rate (visitors to customers)
+- Average order value
+- Top-selling products
+- Traffic sources
+- Cart abandonment rate
+- Customer acquisition cost

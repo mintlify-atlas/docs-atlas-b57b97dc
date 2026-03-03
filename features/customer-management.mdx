@@ -1,0 +1,277 @@
+---
+title: Customer management
+description: Build lasting customer relationships with comprehensive profiles, purchase history tracking, and credit management features.
+---
+
+ShelfWise's customer management system helps you build stronger relationships with your customers. Track purchase history, manage credit limits, and maintain detailed customer profiles for personalized service.
+
+## Customer profiles
+
+Create detailed customer records with comprehensive information.
+
+<Steps>
+  <Step title="Add basic information">
+    Enter customer name, email, phone number, and contact details. Set up authentication credentials for customer portal access.
+  </Step>
+  
+  <Step title="Configure account settings">
+    Set customer status (active/inactive), assign to preferred shop, and configure marketing preferences. Enable or disable customer account features.
+  </Step>
+  
+  <Step title="Add address information">
+    Save multiple addresses including primary billing and shipping addresses. Label addresses for easy selection during checkout.
+  </Step>
+  
+  <Step title="Set up credit limits">
+    Configure credit limits for business customers. Track account balance and credit usage for payment terms management.
+  </Step>
+</Steps>
+
+### Customer information
+
+Each customer profile stores:
+
+<CardGroup cols={2}>
+  <Card title="Contact details" icon="address-card">
+    First name, last name, email, phone number, and multiple addresses. Support for both individual and business customers.
+  </Card>
+  
+  <Card title="Account settings" icon="gear">
+    Account status, preferred shop location, marketing opt-in preferences, and authentication credentials for online access.
+  </Card>
+  
+  <Card title="Financial information" icon="credit-card">
+    Credit limits, current account balance, total purchases, and payment history. Track credit usage and payment patterns.
+  </Card>
+  
+  <Card title="Purchase history" icon="history">
+    Complete order history with dates, amounts, and status. View recent orders and lifetime purchase value.
+  </Card>
+</CardGroup>
+
+## Customer search
+
+Quickly find customers with powerful search capabilities.
+
+### Search methods
+
+Find customers by multiple criteria:
+
+- **Name search**: Search by first name or last name
+- **Email lookup**: Find by email address
+- **Phone search**: Search using phone number
+- **Fuzzy matching**: Partial matches return relevant results
+
+### Search filters
+
+Refine your customer list:
+
+- **Status filter**: Active or inactive customers
+- **Credit filter**: Customers with credit limits vs. cash-only
+- **Shop filter**: Customers associated with specific shops
+- **Date range**: Customers created in a specific period
+
+<Info>
+  Search results are automatically filtered by your tenant. Staff members with shop-level permissions only see customers associated with their assigned shop.
+</Info>
+
+## Customer creation
+
+Create customer profiles during or outside of sales transactions.
+
+### Standard customer creation
+
+Add full customer details:
+
+- Complete contact information
+- Primary address
+- Credit limit configuration
+- Marketing preferences
+- Password for online access
+- Preferred shop assignment
+
+### Quick customer creation
+
+Create minimal profiles during busy transactions:
+
+- Auto-generated customer ID
+- Temporary email format
+- Optional phone capture
+- Add details later
+- Link to current transaction
+
+<Note>
+  Quick customers are created with placeholder information that can be updated later. This allows fast checkout while still tracking customer purchase history.
+</Note>
+
+## Customer addresses
+
+Manage multiple addresses for each customer.
+
+### Address types
+
+- **Primary address**: Default billing and shipping address
+- **Billing address**: Specific invoicing location
+- **Shipping address**: Multiple delivery locations
+- **Custom labels**: Office, warehouse, home, etc.
+
+### Address management
+
+- Add unlimited addresses per customer
+- Set one address as default
+- Edit or remove addresses
+- Select addresses during checkout
+- Address validation (optional)
+
+## Credit management
+
+Offer credit terms to trusted customers with comprehensive tracking.
+
+### Credit limits
+
+Configure credit policies:
+
+- **Set credit limit**: Maximum outstanding balance allowed
+- **Current balance**: Track current amount owed
+- **Available credit**: Automatically calculated (limit - balance)
+- **Credit usage**: Percentage of credit limit used
+
+### Credit monitoring
+
+Track credit health:
+
+- View customers approaching credit limits
+- Monitor overdue accounts
+- Block transactions for customers over limit
+- Alert staff about credit issues at checkout
+
+<Warning>
+  When a customer's account balance reaches their credit limit, the system prevents new credit purchases until payment is received. Configure credit policies carefully to balance customer convenience with financial risk.
+</Warning>
+
+### Payment application
+
+Apply payments to customer accounts:
+
+- Record payment receipts
+- Allocate to specific invoices
+- Reduce account balance
+- Update available credit
+- Generate payment receipts
+
+## Purchase history
+
+Access complete customer transaction records.
+
+### Order tracking
+
+View detailed purchase information:
+
+- **Order list**: All orders placed by customer
+- **Order details**: Items, quantities, and pricing
+- **Order status**: Current state of each order
+- **Payment status**: Paid, pending, or partial
+- **Date sorting**: Most recent orders first
+
+### Analytics
+
+Customer lifetime value metrics:
+
+- **Total purchases**: Sum of all completed orders
+- **Order count**: Number of transactions
+- **Average order value**: Total purchases / order count
+- **Last purchase date**: Most recent transaction
+- **Purchase frequency**: Orders per month/year
+
+## Marketing preferences
+
+Manage customer communication preferences.
+
+### Opt-in settings
+
+- **Marketing emails**: Promotional campaigns and newsletters
+- **Transactional emails**: Order confirmations and receipts
+- **SMS notifications**: Order updates and reminders
+- **Push notifications**: Mobile app notifications (if applicable)
+
+### Compliance
+
+Maintain GDPR and privacy compliance:
+
+- Explicit opt-in required for marketing
+- Easy opt-out mechanism
+- Preference update tracking
+- Consent timestamps recorded
+- Data export capabilities
+
+## Customer analytics
+
+Generate insights about your customer base.
+
+### Customer statistics
+
+View tenant-wide customer metrics:
+
+<CardGroup cols={2}>
+  <Card title="Total customers" icon="users">
+    Count of all customer profiles in the system, including both active and inactive accounts.
+  </Card>
+  
+  <Card title="Active customers" icon="user-check">
+    Customers with active status who can make purchases and access their accounts.
+  </Card>
+  
+  <Card title="Credit customers" icon="credit-card">
+    Number of customers with configured credit limits, and total outstanding credit balance.
+  </Card>
+  
+  <Card title="New customers" icon="user-plus">
+    Customers created in the current month, showing acquisition trends and growth.
+  </Card>
+</CardGroup>
+
+### Customer reports
+
+Generate detailed reports:
+
+- Customer list with filtering and sorting
+- Top customers by purchase value
+- Inactive customers needing engagement
+- Credit customers approaching limits
+- Customer acquisition trends
+- Purchase pattern analysis
+
+## Customer groups
+
+Organize customers into segments:
+
+- **VIP customers**: High-value customers with special pricing
+- **Wholesale customers**: Business buyers with volume discounts
+- **Retail customers**: Regular individual shoppers
+- **Inactive customers**: Haven't purchased recently
+- **Credit customers**: Customers with payment terms
+
+<Info>
+  Customer groups can be used for targeted marketing campaigns, special pricing rules, and personalized service levels.
+</Info>
+
+## Customer portal access
+
+Enable customers to manage their own accounts.
+
+### Self-service features
+
+- View order history and tracking
+- Update profile information
+- Manage multiple addresses
+- Change password and preferences
+- Download invoices and receipts
+- View available credit and balance
+
+### Portal security
+
+- Secure authentication required
+- Password reset capabilities
+- Session management
+- Activity logging
+- Data privacy controls

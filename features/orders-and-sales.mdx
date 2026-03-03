@@ -1,0 +1,311 @@
+---
+title: Orders and sales
+description: Manage customer orders from creation to delivery with automated workflows, inventory management, and multi-status tracking.
+---
+
+ShelfWise provides comprehensive order management for both POS sales and customer orders. Track orders through multiple fulfillment stages, manage inventory reservations, and maintain complete order history.
+
+## Order types
+
+ShelfWise supports different order types for various business scenarios.
+
+<CardGroup cols={2}>
+  <Card title="POS sales" icon="cash-register">
+    In-store sales processed through the Point of Sale system. Immediately marked as delivered with automatic stock deduction.
+  </Card>
+  
+  <Card title="Customer orders" icon="shopping-cart">
+    Online or phone orders that require processing and fulfillment. Move through multiple stages from pending to delivered.
+  </Card>
+  
+  <Card title="Sales orders" icon="file-invoice">
+    Business-to-business orders with custom pricing and payment terms. Support for bulk orders and special handling.
+  </Card>
+  
+  <Card title="Purchase orders" icon="truck">
+    Inbound orders from suppliers (managed separately). Track incoming inventory and supplier relationships.
+  </Card>
+</CardGroup>
+
+## Order creation
+
+Create orders manually or automatically from various channels.
+
+<Steps>
+  <Step title="Select customer and shop">
+    Choose the customer placing the order and the shop location that will fulfill it. Customer information is optional for walk-in sales.
+  </Step>
+  
+  <Step title="Add order items">
+    Add products or services to the order. Specify quantities, select packaging types, and apply line-item discounts. The system validates stock availability in real-time.
+  </Step>
+  
+  <Step title="Configure shipping and billing">
+    Add shipping cost and delivery addresses. Specify separate billing address if different from shipping.
+  </Step>
+  
+  <Step title="Add notes and references">
+    Include customer notes (visible to customer) and internal notes (staff only). Add order reference numbers for tracking.
+  </Step>
+</Steps>
+
+### Order items
+
+Each order item can be:
+
+- **Product variant**: Physical inventory items with stock tracking
+- **Service variant**: Non-physical services with custom pricing
+- **Packaging configuration**: Different package sizes with automatic unit conversion
+
+<Info>
+  Orders support both products and services in the same order. Services don't affect inventory but are included in order totals and reports.
+</Info>
+
+### Pricing and discounts
+
+Flexible pricing options for each order:
+
+- **Unit pricing**: Price per item or per package
+- **Line discounts**: Apply discounts to individual items
+- **Order discounts**: Apply overall order discount
+- **Tax calculation**: Automatic tax based on shop settings and product taxability
+- **Shipping costs**: Add delivery charges to order total
+
+## Order workflow
+
+Customer orders move through multiple stages from creation to completion.
+
+### Order statuses
+
+<Tabs>
+  <Tab title="Pending">
+    Initial state when order is created.
+    
+    - Order entered into system
+    - No inventory reserved yet
+    - Can be edited or cancelled freely
+    - Customer notification sent
+  </Tab>
+  
+  <Tab title="Confirmed">
+    Order validated and inventory reserved.
+    
+    - Stock availability verified
+    - Inventory reserved for this order
+    - Cannot be edited without cancellation
+    - Payment may be collected
+    - Ready for fulfillment
+  </Tab>
+  
+  <Tab title="Processing">
+    Order is being prepared for shipment.
+    
+    - Items being picked from inventory
+    - Stock deducted from available quantity
+    - Reserved quantity released
+    - Packing in progress
+  </Tab>
+  
+  <Tab title="Packed">
+    Order packed and ready for shipment.
+    
+    - All items packed
+    - Packing slip generated
+    - Waiting for carrier pickup
+    - Tracking information pending
+  </Tab>
+  
+  <Tab title="Shipped">
+    Order dispatched to customer.
+    
+    - Tracking number assigned
+    - Carrier information recorded
+    - Customer notification sent
+    - In transit to destination
+  </Tab>
+  
+  <Tab title="Delivered">
+    Order received by customer.
+    
+    - Delivery confirmed
+    - Transaction complete
+    - Eligible for returns (within policy)
+    - Final status for successful orders
+  </Tab>
+  
+  <Tab title="Cancelled">
+    Order cancelled before completion.
+    
+    - Reserved inventory released
+    - Payment refunded (if applicable)
+    - Cancellation reason recorded
+    - Cannot be reactivated
+  </Tab>
+</Tabs>
+
+### Status transitions
+
+Orders can only move forward through valid status transitions:
+
+- Pending → Confirmed → Processing → Packed → Shipped → Delivered
+- Pending/Confirmed → Cancelled
+- Processing can jump directly to Delivered for in-store pickup
+
+<Warning>
+  Status transitions are enforced by the system. You cannot skip required stages or move backwards. Cancelled orders cannot be reactivated - create a new order instead.
+</Warning>
+
+## Inventory management
+
+Orders interact with inventory through different mechanisms at each stage.
+
+### Stock reservation
+
+When an order is confirmed:
+
+1. **Availability check**: Verify sufficient stock at the fulfillment location
+2. **Reserve stock**: Increment reserved_quantity for each item
+3. **Lock records**: Use pessimistic locking to prevent race conditions
+4. **Validation**: Throw error if insufficient stock available
+
+<Note>
+  Reserved stock is not available for sale but still counts as on-hand inventory. The system calculates available stock as: `quantity - reserved_quantity`.
+</Note>
+
+### Stock fulfillment
+
+When an order moves to Processing:
+
+1. **Release reservation**: Decrement reserved_quantity
+2. **Deduct stock**: Reduce actual quantity at location
+3. **Record movement**: Create stock movement entry with order reference
+4. **Update cost**: Record cost of goods sold for reporting
+
+### Cancellation handling
+
+When a confirmed order is cancelled:
+
+- **Release reserved stock**: Decrement reserved_quantity using atomic operations
+- **Make available**: Stock becomes available for other orders immediately
+- **No stock movement**: No actual inventory change recorded
+- **Audit trail**: Cancellation reason and timestamp logged
+
+## Payment tracking
+
+Track payments separately from order status.
+
+### Payment status
+
+- **Unpaid**: No payment received (default for new orders)
+- **Partial**: Partial payment received (for payment plans)
+- **Paid**: Full payment received
+- **Refunded**: Payment returned to customer
+
+### Payment methods
+
+Supported payment methods:
+
+- Cash payments with change tracking
+- Card payments (debit/credit)
+- Mobile money transfers
+- Bank transfers with reference numbers
+- Store credit and customer accounts
+- Payment on delivery
+
+### Payment recording
+
+Payments are recorded separately from orders:
+
+- Multiple payments per order supported
+- Each payment includes method, amount, date, and reference
+- Automatic payment status updates based on paid amount
+- Payment history maintained for reconciliation
+
+## Shipping and delivery
+
+Manage order fulfillment with detailed shipping tracking.
+
+### Shipping information
+
+Configure shipping details:
+
+- **Shipping cost**: Flat rate or calculated fee
+- **Carrier selection**: Choose delivery service
+- **Tracking number**: Assign tracking reference
+- **Delivery address**: Customer shipping location
+- **Estimated delivery**: Expected delivery date
+
+### Tracking workflow
+
+<Steps>
+  <Step title="Pack order">
+    Mark order as packed when ready for shipment. Record the staff member who packed the order.
+  </Step>
+  
+  <Step title="Ship order">
+    Enter carrier details and tracking number. System sends notification to customer with tracking link.
+  </Step>
+  
+  <Step title="Confirm delivery">
+    Mark order as delivered when received. Record actual delivery date for performance tracking.
+  </Step>
+</Steps>
+
+## Order management
+
+### Editing orders
+
+Orders can only be edited in Pending status:
+
+- Add or remove items
+- Update quantities
+- Change shipping information
+- Modify customer notes
+- Adjust discounts
+
+<Warning>
+  Once an order is confirmed, it cannot be edited. Cancel the order and create a new one if changes are needed.
+</Warning>
+
+### Cancelling orders
+
+Cancel orders with reason tracking:
+
+- Record cancellation reason (required)
+- Release reserved inventory automatically
+- Refund payment if already collected
+- Notify customer of cancellation
+- Add internal notes about cancellation
+
+### Returns and refunds
+
+Handle post-delivery returns:
+
+- Create return authorization
+- Specify items being returned
+- Choose refund or store credit
+- Return to inventory (if restockable)
+- Record reason for return
+
+## Order reports
+
+Generate insights from your order data:
+
+- Sales by date range, shop, or staff member
+- Order status distribution
+- Average order value
+- Payment method breakdown
+- Fulfillment time metrics
+- Shipping performance
+- Return rates and reasons
+
+## Order history
+
+Complete audit trail of order activity:
+
+- All status changes with timestamps
+- User who made each change
+- Payment records
+- Stock movements linked to order
+- Customer communications
+- Notes and internal comments

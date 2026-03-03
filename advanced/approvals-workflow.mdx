@@ -1,0 +1,519 @@
+---
+title: Approvals workflow
+description: Configure multi-step approval chains for high-value transactions and operations in ShelfWise
+---
+
+## Overview
+
+ShelfWise provides a flexible approval workflow system that allows you to define multi-step approval chains for various entities like purchase orders, stock adjustments, or custom operations. Configure approval requirements based on transaction amounts and required role levels.
+
+## Key concepts
+
+### Approval chains
+
+An **approval chain** defines the sequence of approvals required for a specific entity type. Each chain can:
+
+- Apply to specific entity types (e.g., `PurchaseOrder`, `StockMovement`)
+- Specify amount thresholds (minimum/maximum)
+- Require multiple approval steps
+- Define required role levels for each step
+- Have priority ordering when multiple chains apply
+
+### Approval requests
+
+An **approval request** is created when an entity requires approval. It tracks:
+
+- The entity being approved (polymorphic relationship)
+- Current approval step
+- Approval history
+- Final outcome (approved/rejected)
+
+### Approval statuses
+
+Approval requests can have three statuses:
+
+| Status | Description |
+|--------|-------------|
+| **Pending** | Awaiting approval at current step |
+| **Approved** | All approval steps completed |
+| **Rejected** | Rejected by an approver |
+
+## Setting up approval chains
+
+### Create an approval chain
+
+```php
+use App\Models\ApprovalChain;
+use App\Models\PurchaseOrder;
+
+$chain = ApprovalChain::create([
+    'tenant_id' => $tenant->id,
+    'name' => 'High-Value Purchase Orders',
+    'entity_type' => PurchaseOrder::class,
+    'minimum_amount' => 10000.00,
+    'maximum_amount' => null, // No upper limit
+    'approval_steps' => [
+        [
+            'role_level' => 60,  // Store Manager
+            'label' => 'Store Manager Approval',
+        ],
+        [
+            'role_level' => 80,  // General Manager
+            'label' => 'General Manager Approval',
+        ],
+        [
+            'role_level' => 100, // Owner
+            'label' => 'Owner Final Approval',
+        ],
+    ],
+    'is_active' => true,
+    'priority' => 1,
+    'description' => 'Requires 3-level approval for POs over $10,000',
+]);
+```
+
+<Info>
+**Role hierarchy** in ShelfWise:
+- Owner (100)
+- General Manager (80)
+- Store Manager (60)
+- Assistant Manager (50)
+- Sales Rep (40)
+- Inventory Clerk (30)
+- Cashier (30)
+</Info>
+
+### Multiple chains for different amounts
+
+```php
+// Low-value POs: Single approval
+ApprovalChain::create([
+    'tenant_id' => $tenant->id,
+    'name' => 'Standard Purchase Orders',
+    'entity_type' => PurchaseOrder::class,
+    'minimum_amount' => 1000.00,
+    'maximum_amount' => 9999.99,
+    'approval_steps' => [
+        ['role_level' => 60, 'label' => 'Store Manager Approval'],
+    ],
+    'priority' => 2, // Lower priority than high-value chain
+]);
+
+// High-value POs: Three-level approval
+ApprovalChain::create([
+    'tenant_id' => $tenant->id,
+    'name' => 'High-Value Purchase Orders',
+    'entity_type' => PurchaseOrder::class,
+    'minimum_amount' => 10000.00,
+    'maximum_amount' => null,
+    'approval_steps' => [
+        ['role_level' => 60, 'label' => 'Store Manager'],
+        ['role_level' => 80, 'label' => 'General Manager'],
+        ['role_level' => 100, 'label' => 'Owner'],
+    ],
+    'priority' => 1, // Higher priority
+]);
+```
+
+<Note>
+When multiple chains match, ShelfWise uses the chain with the **highest priority** value.
+</Note>
+
+## Using the approval workflow
+
+### Create an approval request
+
+```php
+use App\Services\ApprovalService;
+
+$approvalService = app(ApprovalService::class);
+
+// Check if approval is needed
+if ($approvalService->needsApproval($purchaseOrder, $tenant, $purchaseOrder->total_amount)) {
+    $approvalRequest = $approvalService->createApprovalRequest(
+        approvable: $purchaseOrder,
+        tenant: $tenant,
+        requestedBy: auth()->user(),
+        amount: $purchaseOrder->total_amount
+    );
+    
+    // Returns null if no approval chain matches
+    if ($approvalRequest) {
+        // Approval required
+        $purchaseOrder->update(['requires_approval' => true]);
+    }
+}
+```
+
+### Check approval permissions
+
+```php
+$canApprove = $approvalService->canUserApprove(
+    request: $approvalRequest,
+    user: auth()->user()
+);
+
+if ($canApprove) {
+    // Show approve/reject buttons
+}
+```
+
+### Approve a request
+
+```php
+try {
+    $approvalRequest = $approvalService->approve(
+        request: $approvalRequest,
+        approver: auth()->user(),
+        notes: 'Reviewed and approved'
+    );
+    
+    if ($approvalRequest->isApproved()) {
+        // All steps complete, proceed with the operation
+        $purchaseOrder->update(['status' => 'approved']);
+    } else {
+        // Moved to next step, waiting for next approver
+        $currentStep = $approvalRequest->current_step;
+        $requiredLevel = $approvalRequest->approvalChain->getRequiredRoleLevel($currentStep);
+        // Notify users with required role level
+    }
+} catch (Exception $e) {
+    // Handle errors (e.g., user doesn't have permission)
+    Log::error('Approval failed', ['error' => $e->getMessage()]);
+}
+```
+
+### Reject a request
+
+```php
+try {
+    $approvalRequest = $approvalService->reject(
+        request: $approvalRequest,
+        rejector: auth()->user(),
+        reason: 'Budget exceeded for this quarter'
+    );
+    
+    // Update related entity
+    $purchaseOrder->update(['status' => 'rejected']);
+    
+    // Notify requester
+    $requester = $approvalRequest->requestedBy;
+    // Send notification...
+} catch (Exception $e) {
+    Log::error('Rejection failed', ['error' => $e->getMessage()]);
+}
+```
+
+### Cancel a request
+
+```php
+try {
+    $approvalRequest = $approvalService->cancel(
+        request: $approvalRequest,
+        user: auth()->user()
+    );
+    
+    // Only the requester or high-level admin can cancel
+    $purchaseOrder->update(['status' => 'cancelled']);
+} catch (Exception $e) {
+    // User doesn't have permission to cancel
+}
+```
+
+## Querying approvals
+
+### Get pending approvals for a user
+
+```php
+$pendingApprovals = $approvalService->getPendingApprovalsForUser(
+    user: auth()->user()
+);
+
+foreach ($pendingApprovals as $approval) {
+    echo $approval->approvable_type; // e.g., "App\Models\PurchaseOrder"
+    echo $approval->approvable->po_number;
+    echo $approval->current_step;
+    echo $approval->requestedBy->name;
+}
+```
+
+### Get approval status for an entity
+
+```php
+$approval = $approvalService->getApprovalStatus($purchaseOrder);
+
+if ($approval) {
+    if ($approval->isPending()) {
+        echo "Awaiting approval (Step {$approval->current_step})";
+    } elseif ($approval->isApproved()) {
+        echo "Approved by {$approval->approvedBy->name}";
+    } elseif ($approval->isRejected()) {
+        echo "Rejected: {$approval->rejection_reason}";
+    }
+}
+```
+
+### Query with scopes
+
+```php
+use App\Models\ApprovalRequest;
+
+// Get all pending approvals for tenant
+$pending = ApprovalRequest::query()
+    ->forTenant($tenant->id)
+    ->pending()
+    ->with(['approvable', 'requestedBy', 'approvalChain'])
+    ->get();
+
+// Get approvals by status
+$approved = ApprovalRequest::query()
+    ->forTenant($tenant->id)
+    ->withStatus(ApprovalRequestStatus::APPROVED)
+    ->get();
+```
+
+## Approval history
+
+Each approval request maintains a detailed history:
+
+```php
+$history = $approvalRequest->approval_history;
+
+foreach ($history as $entry) {
+    echo "Step: {$entry['step']}";
+    echo "User: {$entry['user_name']}";
+    echo "Action: {$entry['action']}"; // approved, rejected
+    echo "Notes: {$entry['notes']}";
+    echo "Time: {$entry['timestamp']}";
+}
+```
+
+History entries are automatically recorded when:
+- An approver approves the request
+- An approver rejects the request
+
+## Managing approval chains
+
+### Query chains
+
+```php
+use App\Models\ApprovalChain;
+
+// Get active chains for an entity type
+$chains = ApprovalChain::query()
+    ->forTenant($tenant->id)
+    ->forEntityType(PurchaseOrder::class)
+    ->active()
+    ->byPriority()
+    ->get();
+
+// Check if a chain applies to an amount
+foreach ($chains as $chain) {
+    if ($chain->appliesTo(15000.00)) {
+        echo "Chain: {$chain->name}";
+        echo "Steps: {$chain->getStepCount()}";
+    }
+}
+```
+
+### Update a chain
+
+```php
+$chain->update([
+    'approval_steps' => [
+        ['role_level' => 60, 'label' => 'Store Manager'],
+        ['role_level' => 100, 'label' => 'Owner'], // Removed GM step
+    ],
+]);
+```
+
+### Deactivate a chain
+
+```php
+$chain->update(['is_active' => false]);
+
+// Or delete it
+$chain->delete();
+```
+
+<Warning>
+Deactivating or deleting a chain doesn't affect existing approval requests. They will continue using the chain configuration that existed when they were created.
+</Warning>
+
+## Multi-tenancy considerations
+
+<Steps>
+
+<Step title="Tenant isolation">
+
+All approval chains and requests are automatically scoped to tenants:
+
+```php
+// Always filter by tenant_id
+$chains = ApprovalChain::query()
+    ->where('tenant_id', auth()->user()->tenant_id)
+    ->get();
+```
+
+</Step>
+
+<Step title="Role level verification">
+
+Role levels are checked against the user's role:
+
+```php
+// User must have role level >= required level
+$canApprove = auth()->user()->role->level() >= $requiredRoleLevel;
+```
+
+</Step>
+
+<Step title="Cross-tenant security">
+
+The service automatically validates:
+- Tenant ownership of approval requests
+- Entity ownership within the tenant
+- User permissions within the tenant
+
+```php
+try {
+    $approval = $approvalService->approve($request, $user);
+} catch (Exception $e) {
+    // Throws exception if user doesn't have permission
+}
+```
+
+</Step>
+
+</Steps>
+
+## Use cases
+
+### Purchase order approvals
+
+```php
+// Create PO
+$po = PurchaseOrder::create([...]);
+
+// Check if approval needed
+if ($approvalService->needsApproval($po, $tenant, $po->total_amount)) {
+    $approval = $approvalService->createApprovalRequest(
+        approvable: $po,
+        tenant: $tenant,
+        requestedBy: auth()->user(),
+        amount: $po->total_amount
+    );
+    
+    $po->update(['status' => 'pending_approval']);
+} else {
+    // No approval needed, proceed immediately
+    $po->update(['status' => 'approved']);
+}
+```
+
+### High-value stock adjustments
+
+```php
+ApprovalChain::create([
+    'tenant_id' => $tenant->id,
+    'name' => 'Large Stock Adjustments',
+    'entity_type' => StockMovement::class,
+    'minimum_amount' => null, // Not amount-based
+    'approval_steps' => [
+        ['role_level' => 80, 'label' => 'General Manager'],
+    ],
+    'is_active' => true,
+]);
+
+// When creating adjustment
+if ($quantity > 1000) { // Large quantity threshold
+    $approval = $approvalService->createApprovalRequest(
+        approvable: $stockMovement,
+        tenant: $tenant,
+        requestedBy: auth()->user()
+    );
+}
+```
+
+### Custom entities
+
+You can create approval chains for any model:
+
+```php
+ApprovalChain::create([
+    'tenant_id' => $tenant->id,
+    'name' => 'Discount Approvals',
+    'entity_type' => Order::class,
+    'minimum_amount' => null,
+    'approval_steps' => [
+        ['role_level' => 60, 'label' => 'Manager Approval'],
+    ],
+]);
+```
+
+## Best practices
+
+<Steps>
+
+<Step title="Define clear thresholds">
+
+Set amount thresholds that match your business policies:
+
+```php
+// Small: $0 - $1,000 (no approval)
+// Medium: $1,000 - $10,000 (1 approval)
+// Large: $10,000+ (2-3 approvals)
+```
+
+</Step>
+
+<Step title="Use priority ordering">
+
+Higher priority chains take precedence:
+
+```php
+'priority' => 1, // High-value chain (highest priority)
+'priority' => 2, // Medium-value chain
+'priority' => 3, // Low-value chain (lowest priority)
+```
+
+</Step>
+
+<Step title="Document approval steps">
+
+Provide clear labels and descriptions:
+
+```php
+'description' => 'All POs over $10K require GM and Owner approval',
+'approval_steps' => [
+    ['role_level' => 80, 'label' => 'General Manager Review'],
+    ['role_level' => 100, 'label' => 'Owner Final Approval'],
+],
+```
+
+</Step>
+
+<Step title="Handle async approvals">
+
+Notify approvers and requesters:
+
+```php
+// When approval request created
+Notification::send($eligibleApprovers, new ApprovalRequired($approval));
+
+// When approved
+Notification::send($approval->requestedBy, new ApprovalGranted($approval));
+
+// When rejected
+Notification::send($approval->requestedBy, new ApprovalRejected($approval));
+```
+
+</Step>
+
+</Steps>
+
+## Related resources
+
+- [Stock movements](/advanced/stock-movements)
+- [Reports and analytics](/advanced/reports-and-analytics)
+- [Integration guide](/advanced/integration-guide)

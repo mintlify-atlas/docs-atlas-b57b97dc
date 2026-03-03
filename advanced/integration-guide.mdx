@@ -1,0 +1,462 @@
+---
+title: Integration guide
+description: Integrate ShelfWise with external systems using APIs and webhooks
+---
+
+## Overview
+
+ShelfWise provides integration capabilities through RESTful APIs and webhook systems. This guide covers authentication, API access patterns, and webhook handling for building integrations with external systems.
+
+## Authentication
+
+ShelfWise uses Laravel Sanctum for API authentication with personal access tokens.
+
+### Generate API token
+
+```php
+use App\Models\User;
+
+$user = User::find($userId);
+
+$token = $user->createToken(
+    name: 'Integration API',
+    abilities: ['read', 'write'] // Optional scopes
+)->plainTextToken;
+
+// Store token securely - it won't be visible again
+// Format: {tokenId}|{plainTextToken}
+```
+
+### Authenticate API requests
+
+Include the token in the `Authorization` header:
+
+```bash
+curl -X GET https://app.shelfwise.com/api/user \
+  -H "Authorization: Bearer {token}" \
+  -H "Accept: application/json"
+```
+
+### Token abilities (scopes)
+
+Limit token permissions:
+
+```php
+// Read-only token
+$token = $user->createToken('Read Only', ['read'])->plainTextToken;
+
+// Full access token
+$token = $user->createToken('Full Access', ['*'])->plainTextToken;
+
+// Specific abilities
+$token = $user->createToken('Inventory Manager', [
+    'inventory:read',
+    'inventory:write',
+    'products:read'
+])->plainTextToken;
+```
+
+## API conventions
+
+### Multi-tenancy
+
+All API requests are automatically scoped to the authenticated user's tenant.
+
+```php
+// Service layer automatically filters by tenant
+$products = app(ProductService::class)->getAllProducts();
+
+// Equivalent to:
+$products = Product::query()
+    ->where('tenant_id', auth()->user()->tenant_id)
+    ->get();
+```
+
+<Warning>
+**Critical**: Never expose tenant IDs in API responses or allow tenant ID parameters. Tenant context is derived from authentication.
+</Warning>
+
+### Response format
+
+APIs follow JSON:API conventions:
+
+<CodeGroup>
+
+```json Success response
+{
+  "data": {
+    "id": "uuid",
+    "type": "product",
+    "attributes": {
+      "name": "Product Name",
+      "sku": "SKU-001",
+      "price": 99.99
+    },
+    "relationships": {
+      "category": {
+        "data": {
+          "id": "category-uuid",
+          "type": "category"
+        }
+      }
+    }
+  }
+}
+```
+
+```json Error response
+{
+  "message": "Validation failed",
+  "errors": {
+    "sku": ["The SKU field is required."]
+  }
+}
+```
+
+```json Collection response
+{
+  "data": [...],
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 10,
+    "per_page": 25,
+    "to": 25,
+    "total": 250
+  },
+  "links": {
+    "first": "https://api.example.com/products?page=1",
+    "last": "https://api.example.com/products?page=10",
+    "prev": null,
+    "next": "https://api.example.com/products?page=2"
+  }
+}
+```
+
+</CodeGroup>
+
+## Building integrations
+
+### Service layer pattern
+
+Always use service classes for business logic:
+
+```php
+Route::post('/api/products', function (Request $request) {
+    // Validate request
+    $validated = $request->validate([
+        'name' => 'required|string',
+        'sku' => 'required|string|unique:products',
+        'price' => 'required|numeric|min:0',
+    ]);
+    
+    // Use service layer
+    $product = app(ProductService::class)->createProduct(
+        data: $validated,
+        shopId: $request->input('shop_id')
+    );
+    
+    return response()->json(['data' => $product], 201);
+})->middleware('auth:sanctum');
+```
+
+### Stock operations
+
+<Warning>
+**Always use `StockMovementService`** for inventory changes to maintain audit trails.
+</Warning>
+
+```php
+Route::post('/api/inventory/adjust', function (Request $request) {
+    $validated = $request->validate([
+        'variant_id' => 'required|uuid',
+        'location_id' => 'required|uuid',
+        'quantity' => 'required|integer',
+        'type' => 'required|in:adjustment_in,adjustment_out',
+        'reason' => 'required|string',
+    ]);
+    
+    $variant = ProductVariant::findOrFail($validated['variant_id']);
+    $location = InventoryLocation::findOrFail($validated['location_id']);
+    
+    $movement = app(StockMovementService::class)->adjustStock(
+        variant: $variant,
+        location: $location,
+        quantity: $validated['quantity'],
+        type: StockMovementType::from($validated['type']),
+        user: auth()->user(),
+        reason: $validated['reason']
+    );
+    
+    return response()->json(['data' => $movement], 201);
+})->middleware('auth:sanctum');
+```
+
+### Querying data
+
+Use Eloquent with proper scoping:
+
+```php
+Route::get('/api/products', function (Request $request) {
+    $perPage = $request->input('per_page', 25);
+    $shopId = $request->input('shop_id');
+    
+    $query = Product::query()
+        ->where('tenant_id', auth()->user()->tenant_id)
+        ->with(['category', 'variants']);
+    
+    if ($shopId) {
+        $query->where('shop_id', $shopId);
+    }
+    
+    if ($search = $request->input('search')) {
+        $query->where(function ($q) use ($search) {
+            $q->where('name', 'like', "%{$search}%")
+              ->orWhere('sku', 'like', "%{$search}%");
+        });
+    }
+    
+    return $query->paginate($perPage);
+})->middleware('auth:sanctum');
+```
+
+## Webhooks
+
+ShelfWise includes a webhook system for payment gateway integrations.
+
+### Payment webhooks
+
+Handle payment gateway webhooks:
+
+```php
+Route::post('/api/webhooks/payment/{gateway}', [PaymentWebhookController::class, 'handle'])
+    ->name('webhooks.payment');
+```
+
+<Info>
+Webhook endpoints are **not** protected by authentication. Verify webhook signatures from the payment gateway.
+</Info>
+
+### Webhook handler example
+
+```php
+namespace App\Http\Controllers\Webhooks;
+
+use Illuminate\Http\Request;
+
+class PaymentWebhookController extends Controller
+{
+    public function handle(Request $request, string $gateway)
+    {
+        // Verify webhook signature
+        if (!$this->verifySignature($request, $gateway)) {
+            return response()->json(['error' => 'Invalid signature'], 401);
+        }
+        
+        $payload = $request->all();
+        
+        // Handle event based on gateway
+        match ($gateway) {
+            'stripe' => $this->handleStripeWebhook($payload),
+            'paypal' => $this->handlePayPalWebhook($payload),
+            default => throw new \Exception("Unsupported gateway: {$gateway}")
+        };
+        
+        return response()->json(['success' => true]);
+    }
+    
+    protected function verifySignature(Request $request, string $gateway): bool
+    {
+        $signature = $request->header('Stripe-Signature');
+        $secret = config("payment.{$gateway}.webhook_secret");
+        
+        // Verify signature logic
+        return true;
+    }
+    
+    protected function handleStripeWebhook(array $payload): void
+    {
+        $event = $payload['type'];
+        
+        match ($event) {
+            'payment_intent.succeeded' => $this->handlePaymentSuccess($payload),
+            'payment_intent.failed' => $this->handlePaymentFailure($payload),
+            default => Log::info("Unhandled webhook event: {$event}")
+        };
+    }
+}
+```
+
+### Registering webhooks
+
+Configure webhook URLs with payment gateways:
+
+```bash
+# Stripe
+https://yourdomain.com/api/webhooks/payment/stripe
+
+# PayPal
+https://yourdomain.com/api/webhooks/payment/paypal
+```
+
+## Rate limiting
+
+API endpoints are rate-limited to prevent abuse:
+
+```php
+// Default: 60 requests per minute per user
+Route::middleware('auth:sanctum', 'throttle:60,1')->group(function () {
+    // API routes
+});
+
+// Custom rate limit for specific endpoints
+Route::middleware('auth:sanctum', 'throttle:10,1')->group(function () {
+    Route::post('/api/bulk-import', ...);
+});
+```
+
+## Error handling
+
+<Steps>
+
+<Step title="Validation errors (422)">
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "email": ["The email field is required."],
+    "password": ["The password must be at least 8 characters."]
+  }
+}
+```
+
+</Step>
+
+<Step title="Authentication errors (401)">
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+</Step>
+
+<Step title="Authorization errors (403)">
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+}
+```
+
+</Step>
+
+<Step title="Not found errors (404)">
+
+```json
+{
+  "message": "Resource not found."
+}
+```
+
+</Step>
+
+<Step title="Server errors (500)">
+
+```json
+{
+  "message": "Server error.",
+  "error": "Detailed error message (in debug mode)"
+}
+```
+
+</Step>
+
+</Steps>
+
+## Integration checklist
+
+<Steps>
+
+<Step title="Authentication setup">
+
+- [ ] Generate API tokens with appropriate abilities
+- [ ] Store tokens securely
+- [ ] Test authentication with API requests
+
+</Step>
+
+<Step title="Tenant isolation">
+
+- [ ] Verify all queries filter by `tenant_id`
+- [ ] Never expose tenant IDs in API responses
+- [ ] Use service layer for business logic
+
+</Step>
+
+<Step title="Stock operations">
+
+- [ ] Always use `StockMovementService` for inventory changes
+- [ ] Provide meaningful reasons and notes
+- [ ] Handle insufficient stock errors
+
+</Step>
+
+<Step title="Error handling">
+
+- [ ] Handle validation errors (422)
+- [ ] Handle authentication errors (401)
+- [ ] Handle rate limit errors (429)
+- [ ] Log errors for debugging
+
+</Step>
+
+<Step title="Testing">
+
+- [ ] Test with sandbox/test environment
+- [ ] Verify multi-tenancy isolation
+- [ ] Test rate limiting
+- [ ] Test error scenarios
+
+</Step>
+
+</Steps>
+
+## Best practices
+
+<Warning>
+**Security considerations:**
+
+- Never commit API tokens to version control
+- Rotate tokens regularly
+- Use minimal token abilities (principle of least privilege)
+- Verify webhook signatures
+- Log all API access for auditing
+</Warning>
+
+<Note>
+**Performance optimization:**
+
+- Use pagination for large datasets
+- Implement caching where appropriate
+- Use eager loading to prevent N+1 queries
+- Respect rate limits
+</Note>
+
+<Info>
+**Data integrity:**
+
+- Always use service layer for business logic
+- Wrap related operations in database transactions
+- Validate all input data
+- Maintain audit trails for critical operations
+</Info>
+
+## Related resources
+
+- [Stock movements](/advanced/stock-movements)
+- [Reports and analytics](/advanced/reports-and-analytics)
+- [Approvals workflow](/advanced/approvals-workflow)

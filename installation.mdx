@@ -1,0 +1,738 @@
+---
+title: Installation guide
+description: Deploy ShelfWise on your server with step-by-step installation instructions
+---
+
+# Installation guide
+
+This guide covers installing ShelfWise on a server or local development environment. ShelfWise is built with Laravel 12 and requires PHP 8.2+, Node.js 18+, and a database (SQLite, MySQL, or PostgreSQL).
+
+## Server requirements
+
+Before installing ShelfWise, ensure your server meets these requirements:
+
+### PHP requirements
+
+<CardGroup cols={2}>
+  <Card title="PHP version" icon="php">
+    PHP 8.2 or higher
+  </Card>
+  <Card title="PHP extensions" icon="puzzle-piece">
+    - BCMath
+    - Ctype
+    - cURL
+    - DOM
+    - Fileinfo
+    - JSON
+    - Mbstring
+    - OpenSSL
+    - PCRE
+    - PDO
+    - Tokenizer
+    - XML
+    - GD or Imagick
+  </Card>
+</CardGroup>
+
+### Database requirements
+
+ShelfWise supports multiple database systems:
+
+- **SQLite** 3.8.8+ (default, great for development)
+- **MySQL** 5.7+ or **MariaDB** 10.3+
+- **PostgreSQL** 10.0+
+
+### Node.js requirements
+
+- **Node.js** 18.x or higher
+- **npm** 9.x or higher (or **yarn** 1.22+, **pnpm** 8.x+)
+
+### Web server
+
+- **Apache** 2.4+ with `mod_rewrite`
+- **Nginx** 1.18+
+- **PHP built-in server** (development only)
+
+<Note>
+For production deployments, we recommend Nginx with PHP-FPM for optimal performance.
+</Note>
+
+## Installation steps
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone ShelfWise from your repository:
+    
+    ```bash
+    git clone https://github.com/your-org/shelfwise.git
+    cd shelfwise
+    ```
+  </Step>
+  
+  <Step title="Install PHP dependencies">
+    Use Composer to install Laravel and PHP packages:
+    
+    ```bash
+    composer install
+    ```
+    
+    For production, use the optimized command:
+    
+    ```bash
+    composer install --optimize-autoloader --no-dev
+    ```
+  </Step>
+  
+  <Step title="Install JavaScript dependencies">
+    Install Node.js packages with npm:
+    
+    ```bash
+    npm install
+    ```
+    
+    Or with yarn:
+    
+    ```bash
+    yarn install
+    ```
+  </Step>
+  
+  <Step title="Create environment file">
+    Copy the example environment file:
+    
+    ```bash
+    cp .env.example .env
+    ```
+    
+    This creates a `.env` file with default configuration.
+  </Step>
+  
+  <Step title="Generate application key">
+    Generate a unique application encryption key:
+    
+    ```bash
+    php artisan key:generate
+    ```
+    
+    This sets the `APP_KEY` in your `.env` file.
+  </Step>
+  
+  <Step title="Configure database">
+    Edit `.env` and configure your database connection.
+    
+    **For SQLite (development):**
+    
+    ```bash
+    DB_CONNECTION=sqlite
+    # DB_HOST, DB_PORT, DB_DATABASE not needed
+    ```
+    
+    Create the database file:
+    
+    ```bash
+    touch database/database.sqlite
+    ```
+    
+    **For MySQL:**
+    
+    ```bash
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=shelfwise
+    DB_USERNAME=root
+    DB_PASSWORD=your_password
+    ```
+    
+    **For PostgreSQL:**
+    
+    ```bash
+    DB_CONNECTION=pgsql
+    DB_HOST=127.0.0.1
+    DB_PORT=5432
+    DB_DATABASE=shelfwise
+    DB_USERNAME=postgres
+    DB_PASSWORD=your_password
+    ```
+  </Step>
+  
+  <Step title="Run database migrations">
+    Create all database tables:
+    
+    ```bash
+    php artisan migrate
+    ```
+    
+    This creates tables for:
+    - Tenants and users
+    - Shops and products
+    - Orders and payments
+    - Stock movements
+    - Payroll and timesheets
+    - And more
+  </Step>
+  
+  <Step title="Seed initial data (optional)">
+    Populate the database with sample data for testing:
+    
+    ```bash
+    php artisan db:seed
+    ```
+    
+    <Warning>
+    Only run seeders in development. Never seed production databases.
+    </Warning>
+  </Step>
+  
+  <Step title="Build frontend assets">
+    Compile JavaScript and CSS:
+    
+    **For development:**
+    
+    ```bash
+    npm run dev
+    ```
+    
+    This starts Vite in watch mode with hot module replacement.
+    
+    **For production:**
+    
+    ```bash
+    npm run build
+    ```
+    
+    This creates optimized production bundles.
+  </Step>
+  
+  <Step title="Set file permissions">
+    Ensure the web server can write to storage and cache:
+    
+    ```bash
+    chmod -R 775 storage bootstrap/cache
+    chown -R www-data:www-data storage bootstrap/cache
+    ```
+    
+    Replace `www-data` with your web server user (e.g., `nginx`, `apache`).
+  </Step>
+  
+  <Step title="Start the application">
+    **For development:**
+    
+    Use Laravel's built-in development server:
+    
+    ```bash
+    php artisan serve
+    ```
+    
+    Access at `http://localhost:8000`
+    
+    **With queue worker and Vite:**
+    
+    Use the convenient dev script:
+    
+    ```bash
+    composer dev
+    ```
+    
+    This runs concurrently:
+    - `php artisan serve` (web server)
+    - `php artisan queue:listen` (background jobs)
+    - `npm run dev` (Vite HMR)
+    
+    **For production:**
+    
+    Configure Nginx or Apache (see below).
+  </Step>
+</Steps>
+
+## Environment configuration
+
+Edit `.env` to configure ShelfWise for your environment:
+
+### Application settings
+
+```bash
+APP_NAME="ShelfWise"
+APP_ENV=production      # local, staging, production
+APP_DEBUG=false         # NEVER true in production
+APP_URL=https://your-domain.com
+
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_FAKER_LOCALE=en_US
+```
+
+### Database configuration
+
+```bash
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=shelfwise
+DB_USERNAME=shelfwise_user
+DB_PASSWORD=secure_password_here
+```
+
+### Cache and session
+
+```bash
+CACHE_STORE=database    # file, database, redis, memcached
+SESSION_DRIVER=database # file, database, redis
+SESSION_LIFETIME=120    # Minutes
+```
+
+For better performance, use Redis:
+
+```bash
+CACHE_STORE=redis
+SESSION_DRIVER=redis
+
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+```
+
+### Queue configuration
+
+```bash
+QUEUE_CONNECTION=database  # sync, database, redis, sqs
+```
+
+For production, use Redis or a dedicated queue service:
+
+```bash
+QUEUE_CONNECTION=redis
+```
+
+Run queue workers:
+
+```bash
+php artisan queue:work --tries=3 --timeout=90
+```
+
+### Mail configuration
+
+For sending emails (receipts, notifications, etc.):
+
+```bash
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_username
+MAIL_PASSWORD=your_password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@your-domain.com"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+For development, use the `log` driver:
+
+```bash
+MAIL_MAILER=log
+```
+
+### Filesystem storage
+
+```bash
+FILESYSTEM_DISK=local  # local, public, s3
+```
+
+For cloud storage (product images, receipts):
+
+```bash
+FILESYSTEM_DISK=s3
+
+AWS_ACCESS_KEY_ID=your_key
+AWS_SECRET_ACCESS_KEY=your_secret
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=shelfwise-media
+```
+
+### Payment gateway configuration
+
+Configure your payment providers:
+
+```bash
+# Paystack
+PAYSTACK_PUBLIC_KEY=pk_live_xxx
+PAYSTACK_SECRET_KEY=sk_live_xxx
+
+# Flutterwave
+FLUTTERWAVE_PUBLIC_KEY=FLWPUBK-xxx
+FLUTTERWAVE_SECRET_KEY=FLWSECK-xxx
+FLUTTERWAVE_ENCRYPTION_KEY=FLWSECK_TEST-xxx
+
+# OPay
+OPAY_MERCHANT_ID=xxx
+OPAY_PUBLIC_KEY=xxx
+OPAY_SECRET_KEY=xxx
+```
+
+<Note>
+Payment gateway credentials are configured in `config/payment.php`. Add your keys to `.env` as shown above.
+</Note>
+
+## Web server configuration
+
+### Nginx configuration
+
+Create an Nginx site configuration:
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name your-domain.com;
+    root /var/www/shelfwise/public;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    index index.php;
+
+    charset utf-8;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+```
+
+Enable the site:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/shelfwise /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### Apache configuration
+
+Create an Apache virtual host:
+
+```apache
+<VirtualHost *:80>
+    ServerName your-domain.com
+    DocumentRoot /var/www/shelfwise/public
+
+    <Directory /var/www/shelfwise/public>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/shelfwise-error.log
+    CustomLog ${APACHE_LOG_DIR}/shelfwise-access.log combined
+</VirtualHost>
+```
+
+Enable the site and required modules:
+
+```bash
+sudo a2enmod rewrite
+sudo a2ensite shelfwise
+sudo systemctl reload apache2
+```
+
+### SSL/TLS configuration
+
+Secure your site with Let's Encrypt:
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d your-domain.com
+```
+
+For Apache:
+
+```bash
+sudo apt install certbot python3-certbot-apache
+sudo certbot --apache -d your-domain.com
+```
+
+## Production optimizations
+
+<Steps>
+  <Step title="Cache configuration">
+    Cache configuration for faster bootstrapping:
+    
+    ```bash
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+    ```
+  </Step>
+  
+  <Step title="Optimize autoloader">
+    Generate optimized autoload files:
+    
+    ```bash
+    composer install --optimize-autoloader --no-dev
+    php artisan optimize
+    ```
+  </Step>
+  
+  <Step title="Set up queue workers">
+    Create a systemd service for queue workers:
+    
+    ```ini
+    # /etc/systemd/system/shelfwise-worker.service
+    [Unit]
+    Description=ShelfWise Queue Worker
+    After=network.target
+
+    [Service]
+    Type=simple
+    User=www-data
+    WorkingDirectory=/var/www/shelfwise
+    ExecStart=/usr/bin/php /var/www/shelfwise/artisan queue:work --tries=3
+    Restart=always
+    RestartSec=3
+
+    [Install]
+    WantedBy=multi-user.target
+    ```
+    
+    Enable and start:
+    
+    ```bash
+    sudo systemctl enable shelfwise-worker
+    sudo systemctl start shelfwise-worker
+    ```
+  </Step>
+  
+  <Step title="Set up task scheduler">
+    Add Laravel's scheduler to cron:
+    
+    ```bash
+    crontab -e
+    ```
+    
+    Add this line:
+    
+    ```bash
+    * * * * * cd /var/www/shelfwise && php artisan schedule:run >> /dev/null 2>&1
+    ```
+  </Step>
+  
+  <Step title="Configure logging">
+    Set up log rotation:
+    
+    ```bash
+    # /etc/logrotate.d/shelfwise
+    /var/www/shelfwise/storage/logs/*.log {
+        daily
+        rotate 14
+        compress
+        delaycompress
+        notifempty
+        create 0640 www-data www-data
+        sharedscripts
+    }
+    ```
+  </Step>
+</Steps>
+
+## Database backup
+
+Set up automated database backups:
+
+```bash
+#!/bin/bash
+# /usr/local/bin/backup-shelfwise.sh
+
+BACKUP_DIR="/var/backups/shelfwise"
+DATE=$(date +%Y%m%d_%H%M%S)
+
+mkdir -p $BACKUP_DIR
+
+# MySQL backup
+mysqldump -u shelfwise_user -p'password' shelfwise | gzip > $BACKUP_DIR/shelfwise_$DATE.sql.gz
+
+# Keep only last 30 days
+find $BACKUP_DIR -name "*.sql.gz" -mtime +30 -delete
+```
+
+Add to cron:
+
+```bash
+0 2 * * * /usr/local/bin/backup-shelfwise.sh
+```
+
+## Monitoring and maintenance
+
+### Application monitoring
+
+Monitor application health:
+
+```bash
+php artisan down  # Enable maintenance mode
+php artisan up    # Disable maintenance mode
+```
+
+### Clear caches
+
+After deployments or configuration changes:
+
+```bash
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+```
+
+### Check system status
+
+```bash
+php artisan queue:work --queue=high,default --sleep=3
+php artisan queue:failed  # View failed jobs
+php artisan queue:retry all  # Retry failed jobs
+```
+
+## Docker deployment (optional)
+
+ShelfWise includes Laravel Sail for Docker-based development:
+
+```bash
+# Install Sail
+composer require laravel/sail --dev
+
+# Initialize Sail
+php artisan sail:install
+
+# Start containers
+./vendor/bin/sail up -d
+
+# Run migrations
+./vendor/bin/sail artisan migrate
+
+# Build assets
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run build
+```
+
+<Note>
+Sail is designed for development. For production Docker deployments, create custom Dockerfiles optimized for your infrastructure.
+</Note>
+
+## Troubleshooting
+
+### Permission errors
+
+If you encounter permission errors:
+
+```bash
+sudo chown -R $USER:www-data storage bootstrap/cache
+sudo chmod -R 775 storage bootstrap/cache
+```
+
+### 500 Internal Server Error
+
+Check Laravel logs:
+
+```bash
+tail -f storage/logs/laravel.log
+```
+
+Common causes:
+- Missing `APP_KEY` (run `php artisan key:generate`)
+- Database connection issues
+- Missing PHP extensions
+
+### Assets not loading
+
+Ensure assets are built:
+
+```bash
+npm run build
+php artisan storage:link
+```
+
+### Queue jobs not processing
+
+Restart queue workers:
+
+```bash
+php artisan queue:restart
+sudo systemctl restart shelfwise-worker
+```
+
+### Database connection errors
+
+Test database connectivity:
+
+```bash
+php artisan tinker
+>>> DB::connection()->getPdo();
+```
+
+<Warning>
+If using MySQL, ensure the user has proper permissions:
+
+```sql
+GRANT ALL PRIVILEGES ON shelfwise.* TO 'shelfwise_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+</Warning>
+
+## Security checklist
+
+Before going live:
+
+- [ ] Set `APP_ENV=production` and `APP_DEBUG=false`
+- [ ] Use strong `APP_KEY` (never reuse from examples)
+- [ ] Enable HTTPS/SSL with valid certificate
+- [ ] Configure firewall (UFW, iptables)
+- [ ] Set secure file permissions (775 for directories, 664 for files)
+- [ ] Disable directory listing in web server
+- [ ] Keep all dependencies updated (`composer update`, `npm update`)
+- [ ] Configure rate limiting for auth endpoints
+- [ ] Set up automated backups
+- [ ] Enable Laravel's CSRF protection (enabled by default)
+- [ ] Configure secure session settings
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start guide" icon="rocket" href="/quickstart">
+    Set up your first shop and start selling
+  </Card>
+  <Card title="API reference" icon="code" href="/api/authentication">
+    Explore the API for integrations
+  </Card>
+  <Card title="Multi-tenancy guide" icon="users" href="/configuration/multi-tenancy">
+    Understand tenant isolation and security
+  </Card>
+  <Card title="Advanced features" icon="gear" href="/advanced/stock-movements">
+    Stock movements, reports, and workflows
+  </Card>
+</CardGroup>
+
+## Getting help
+
+If you encounter issues during installation:
+
+- Check the [Troubleshooting section](#troubleshooting) above
+- Review Laravel's [deployment documentation](https://laravel.com/docs/11.x/deployment)
+- Visit the GitHub repository to open an issue
+- Join the Discord community for support
+
+<Note>
+For production deployments, consider using managed services like Laravel Forge, Ploi, or DigitalOcean App Platform to automate server provisioning and deployment.
+</Note>

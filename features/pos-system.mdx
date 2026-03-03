@@ -1,0 +1,250 @@
+---
+title: Point of Sale (POS) system
+description: Process sales quickly with ShelfWise's intuitive POS interface featuring product search, customer management, and multi-payment support.
+---
+
+ShelfWise's Point of Sale system is designed for fast, efficient in-store transactions. Search products by SKU, barcode, or name, apply discounts, and accept multiple payment methods with automatic inventory updates.
+
+## Quick sale workflow
+
+Process customer transactions in seconds with an optimized checkout experience.
+
+<Steps>
+  <Step title="Search for products">
+    Use the search bar to find products by SKU, barcode, or product name. The system searches across all product variants and displays results with current stock levels and pricing.
+  </Step>
+  
+  <Step title="Add items to cart">
+    Select products and specify quantities. Choose packaging types for items with multiple package configurations. Apply line-item discounts if needed.
+  </Step>
+  
+  <Step title="Select or add customer">
+    Search for existing customers by name, email, or phone. Create quick walk-in customers or add detailed customer profiles for loyalty tracking.
+  </Step>
+  
+  <Step title="Apply discounts and calculate total">
+    Apply order-level discounts or promotional codes. The system automatically calculates tax based on your shop's VAT settings and displays the total amount.
+  </Step>
+  
+  <Step title="Process payment">
+    Accept cash, card, or mobile money payments. For cash transactions, enter the amount tendered and the system calculates change automatically.
+  </Step>
+</Steps>
+
+## Product search
+
+Find products instantly with multiple search methods.
+
+### Search capabilities
+
+The POS search function supports:
+
+- **SKU lookup**: Search by exact or partial SKU
+- **Barcode scanning**: Direct barcode input for instant product lookup
+- **Product name**: Fuzzy search across product names
+- **Real-time results**: Instant search results as you type (limit: 20 products)
+
+<Info>
+  Search results show only active products with available stock. Products are displayed with their current inventory levels and all available packaging options.
+</Info>
+
+### Product information display
+
+Each search result shows:
+
+- Product name and variant details
+- Current stock level
+- Unit price and packaging options
+- Product image (if available)
+- Low stock indicators
+
+## Cart management
+
+Build customer orders with flexible item configuration.
+
+### Line items
+
+Each cart item includes:
+
+<CardGroup cols={2}>
+  <Card title="Quantity control" icon="hashtag">
+    Adjust item quantities with numeric input or +/- buttons. The system validates against available stock in real-time.
+  </Card>
+  
+  <Card title="Packaging selection" icon="box">
+    Choose from available packaging types (loose, cartons, boxes). Pricing automatically adjusts based on the selected package.
+  </Card>
+  
+  <Card title="Line discounts" icon="percent">
+    Apply discounts to individual line items. Supports both percentage and fixed amount discounts.
+  </Card>
+  
+  <Card title="Price override" icon="dollar-sign">
+    Override unit prices with proper permissions. Useful for special pricing or damaged goods sales.
+  </Card>
+</CardGroup>
+
+### Stock validation
+
+The POS system automatically validates stock availability when adding items to the cart.
+
+<Warning>
+  If a product doesn't have sufficient stock, the system displays an error message showing the available quantity. This prevents overselling and maintains inventory accuracy.
+</Warning>
+
+### Tax calculation
+
+Automatic tax calculation based on shop settings:
+
+- **VAT enabled**: Apply configured VAT rate to taxable items
+- **Tax-exempt items**: Exclude specific products from tax calculation
+- **Line-level tax**: Calculate tax per item after discounts
+- **Tax display**: Show tax amount clearly in cart summary
+
+## Customer selection
+
+Link sales to customer profiles for history tracking and loyalty programs.
+
+### Customer search
+
+Quickly find existing customers:
+
+- Search by first name, last name, email, or phone number
+- Results limited to current shop (or all shops for Owner/GM roles)
+- Display customer order history and credit balance
+- Maximum 10 results for quick selection
+
+### Quick customer creation
+
+Create walk-in customer profiles during checkout:
+
+- Minimal required information
+- Optional phone and email capture
+- Automatically link to current sale
+- Add detailed information later
+
+### Guest checkout
+
+Process sales without customer selection:
+
+- No customer information required
+- Faster checkout for casual customers
+- Sales still tracked in shop reports
+- Cannot track purchase history or loyalty points
+
+## Payment processing
+
+Accept multiple payment methods with automatic recording.
+
+### Payment methods
+
+Supported payment types:
+
+<Tabs>
+  <Tab title="Cash">
+    Process cash payments with automatic change calculation.
+    
+    - Enter amount tendered
+    - System calculates change
+    - Change amount displayed and printed on receipt
+    - Cash drawer tracking (optional)
+  </Tab>
+  
+  <Tab title="Card">
+    Accept debit and credit card payments.
+    
+    - Record card payment reference
+    - Support for multiple card processors
+    - Automatic payment confirmation
+    - Card transaction tracking
+  </Tab>
+  
+  <Tab title="Mobile money">
+    Process mobile money payments.
+    
+    - Support for popular mobile money providers
+    - Transaction reference capture
+    - Payment verification
+    - Mobile money reconciliation
+  </Tab>
+  
+  <Tab title="Store credit">
+    Apply customer store credit or account balance.
+    
+    - Check available credit balance
+    - Partial credit payments supported
+    - Automatic balance deduction
+    - Credit usage tracking
+  </Tab>
+</Tabs>
+
+### Payment completion
+
+After payment is processed:
+
+1. **Order creation**: System creates a completed order with "Delivered" status
+2. **Stock deduction**: Inventory automatically reduced at the current location
+3. **Stock movement logging**: Audit trail created for the sale
+4. **Payment recording**: Payment details saved with order
+5. **Receipt generation**: Receipt prepared for printing or email
+
+<Note>
+  POS sales use pessimistic locking to prevent race conditions. Stock is locked during the transaction to ensure accurate inventory updates even with multiple simultaneous sales.
+</Note>
+
+## Session management
+
+Track daily sales and cash handling with POS session summaries.
+
+### Session summary
+
+View your current session performance:
+
+- **Total sales**: Number of transactions completed
+- **Total revenue**: Sum of all sales in the session
+- **Total tax**: Tax collected during the session
+- **Payment breakdown**: Sales by payment method (cash, card, mobile money)
+- **Transaction list**: Detailed list of all orders in the session
+
+### Date filtering
+
+Generate session summaries for specific date ranges:
+
+- Today's sales (default)
+- Custom date range
+- Week-to-date
+- Month-to-date
+- Filter by cashier (staff member)
+
+## Held sales
+
+Temporarily hold sales and resume them later.
+
+- **Save cart**: Hold current sale and start a new transaction
+- **Resume sale**: Retrieve held sales by customer or reference number
+- **Multiple holds**: Manage multiple held sales simultaneously
+- **Hold expiration**: Automatically clear old held sales
+
+## Offline mode
+
+Continue processing sales during internet outages.
+
+- **Offline operation**: Queue sales locally when offline
+- **Auto-sync**: Automatic synchronization when connection restores
+- **Conflict resolution**: Handle inventory conflicts intelligently
+- **Offline indicator**: Clear visual indication of offline status
+
+<Warning>
+  Offline sales are assigned temporary IDs and synced to the server when connectivity is restored. During sync, stock levels are validated and conflicts are flagged for manual review.
+</Warning>
+
+## POS permissions
+
+Control which staff members can access different POS features:
+
+- **Process sales**: Basic POS access for cashiers
+- **Apply discounts**: Permission to discount orders
+- **Override prices**: Modify product prices at checkout
+- **Void transactions**: Cancel completed sales
+- **View all sessions**: Access other cashiers' session data
+- **Cash management**: Open/close cash drawer, record cash drops

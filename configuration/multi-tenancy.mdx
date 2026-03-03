@@ -1,0 +1,311 @@
+---
+title: Multi-tenancy configuration
+description: Configure tenant isolation, scoping, and secure data separation in ShelfWise
+---
+
+## Overview
+
+ShelfWise is built on a **strict multi-tenant architecture** where every resource belongs to a single tenant. This ensures complete data isolation between organizations while maintaining a shared infrastructure.
+
+<Warning>
+**Critical security requirement**: Every database query MUST filter by `tenant_id`. Failure to do so creates data leakage vulnerabilities.
+</Warning>
+
+## Tenant model
+
+The `Tenant` model represents an organization in ShelfWise:
+
+```php
+class Tenant extends Model
+{
+    protected $fillable = [
+        'name',
+        'slug',
+        'owner_email',
+        'business_type',
+        'phone',
+        'logo_path',
+        'settings',
+        'address',
+        'is_active',
+        'subscription_plan',
+        'trial_ends_at',
+        'subscription_ends_at',
+        'max_shops',
+        'max_users',
+        'max_products',
+    ];
+}
+```
+
+### Key tenant properties
+
+| Property | Type | Purpose |
+|----------|------|--------|
+| `name` | string | Organization name |
+| `slug` | string | URL-safe identifier |
+| `subscription_plan` | string | Current plan (trial, starter, professional, etc.) |
+| `max_shops` | integer | Maximum shops allowed under subscription |
+| `max_users` | integer | Maximum staff members allowed |
+| `max_products` | integer | Maximum products allowed |
+| `is_active` | boolean | Tenant account status |
+
+## Setting up tenant isolation
+
+### Step 1: Apply the BelongsToTenant trait
+
+Every model that belongs to a tenant must use the `BelongsToTenant` trait:
+
+```php
+use App\Traits\BelongsToTenant;
+
+class Product extends Model
+{
+    use BelongsToTenant;
+    
+    protected $fillable = [
+        'tenant_id',
+        'shop_id',
+        'name',
+        // ...
+    ];
+}
+```
+
+This trait automatically:
+- Adds `tenant_id` to fillable attributes
+- Defines the `tenant()` relationship
+- Ensures queries are scoped correctly
+
+### Step 2: Always filter by tenant_id
+
+<Steps>
+  <Step title="Use explicit query builder">
+    Always start queries with `Model::query()->` and filter by tenant:
+    
+    ```php
+    Product::query()
+        ->where('tenant_id', auth()->user()->tenant_id)
+        ->get();
+    ```
+  </Step>
+  
+  <Step title="Use service layer methods">
+    Service methods automatically scope by tenant:
+    
+    ```php
+    app(ProductService::class)->getAllProducts();
+    ```
+    
+    This is the **preferred approach** as services handle tenant scoping internally.
+  </Step>
+  
+  <Step title="Verify in policies">
+    All authorization policies must verify tenant ownership:
+    
+    ```php
+    public function view(User $user, Customer $customer): bool
+    {
+        if ($user->tenant_id !== $customer->tenant_id) {
+            return false;
+        }
+        
+        return $user->role->hasPermission('manage_customers');
+    }
+    ```
+  </Step>
+</Steps>
+
+### Step 3: Enforce tenant limits
+
+Before creating new resources, check subscription limits:
+
+```php
+private function enforceTenantLimits(Tenant $tenant): void
+{
+    $currentCount = $tenant->shops()->count();
+    $maxAllowed = $tenant->max_shops;
+
+    if ($currentCount >= $maxAllowed) {
+        throw new TenantLimitExceededException(
+            "Shop limit reached: $maxAllowed shops maximum."
+        );
+    }
+}
+```
+
+## Subscription management
+
+### Trial periods
+
+Check if a tenant is on trial:
+
+```php
+$tenant->isOnTrial();
+// Returns true if subscription_plan === 'trial' and trial_ends_at is in future
+
+$tenant->isTrialExpired();
+// Returns true if trial period has ended
+
+$tenant->getRemainingDays();
+// Returns days left in trial or subscription
+```
+
+### Subscription status
+
+```php
+$tenant->hasActiveSubscription();
+// Returns true if on valid trial or active subscription
+
+$tenant->isActive();
+// Returns value of is_active flag
+```
+
+## Tenant relationships
+
+The Tenant model provides relationships to all owned resources:
+
+```php
+$tenant->users;              // Staff members
+$tenant->shops;              // Retail locations
+$tenant->supplierProfile;    // Supplier marketplace profile
+$tenant->buyerConnections;   // As a buyer in B2B network
+$tenant->supplierConnections; // As a supplier in B2B network
+```
+
+## Resource limits
+
+Tenants have configurable resource limits based on subscription tier:
+
+<Accordion title="Check shop limit">
+  ```php
+  if ($tenant->hasReachedShopLimit()) {
+      throw new TenantLimitExceededException(
+          'Maximum shops reached. Upgrade your plan to create more shops.'
+      );
+  }
+  ```
+</Accordion>
+
+<Accordion title="Check user limit">
+  ```php
+  if ($tenant->hasReachedUserLimit()) {
+      throw new TenantLimitExceededException(
+          'Maximum users reached. Upgrade your plan to add more staff.'
+      );
+  }
+  ```
+</Accordion>
+
+<Accordion title="Check product limit">
+  ```php
+  if ($tenant->hasReachedProductLimit()) {
+      throw new TenantLimitExceededException(
+          'Maximum products reached. Upgrade your plan to add more products.'
+      );
+  }
+  ```
+</Accordion>
+
+## Security best practices
+
+<Warning>
+**Critical security checklist** before deploying any feature:
+
+- [ ] All queries filter by `tenant_id`
+- [ ] Authorization policies check tenant ownership
+- [ ] Form requests validate tenant access
+- [ ] API endpoints verify tenant scope
+- [ ] No raw SQL queries bypass tenant filtering
+- [ ] File uploads are scoped to tenant directories
+- [ ] Relationships include tenant_id in pivot tables
+</Warning>
+
+## Multi-tenant query examples
+
+### Correct approach
+
+```php
+// Service method (preferred)
+app(OrderService::class)->getOrdersForShop($shopId);
+
+// Explicit query with tenant_id
+Order::query()
+    ->where('tenant_id', auth()->user()->tenant_id)
+    ->where('shop_id', $shopId)
+    ->with(['items', 'payments'])
+    ->get();
+```
+
+### Incorrect approach (data leakage risk)
+
+```php
+// Missing tenant_id filter - NEVER DO THIS
+Order::query()->where('shop_id', $shopId)->get();
+
+// Bypasses service layer scoping - AVOID
+Order::find($orderId);
+```
+
+<Info>
+Always use `Model::query()->find($id)` instead of `Model::find($id)` to ensure proper scoping.
+</Info>
+
+## Cross-tenant operations
+
+Only Super Admins can access resources across tenants:
+
+```php
+public function canAccessTenant(?int $tenantId): bool
+{
+    if ($this->isSuperAdmin()) {
+        return true;
+    }
+
+    return $this->tenant_id === $tenantId;
+}
+```
+
+## Tenant settings and customization
+
+Tenants have a JSON `settings` column for custom configuration:
+
+```php
+$tenant->settings = [
+    'branding' => [
+        'primary_color' => '#3B82F6',
+        'logo_url' => '/storage/logos/tenant-123.png',
+    ],
+    'features' => [
+        'enable_ecommerce' => true,
+        'enable_payroll' => true,
+    ],
+    'notifications' => [
+        'low_stock_alerts' => true,
+        'daily_sales_report' => false,
+    ],
+];
+
+$tenant->save();
+```
+
+## Testing tenant isolation
+
+When writing tests, verify tenant isolation:
+
+```php
+public function test_users_cannot_access_other_tenant_data()
+{
+    $tenant1 = Tenant::factory()->create();
+    $tenant2 = Tenant::factory()->create();
+    
+    $user1 = User::factory()->for($tenant1)->create();
+    $product2 = Product::factory()->for($tenant2)->create();
+    
+    $this->actingAs($user1);
+    
+    $response = $this->get(route('products.show', $product2));
+    
+    $response->assertForbidden();
+}
+```

@@ -1,0 +1,387 @@
+---
+title: Error handling
+description: Understand error responses and status codes in the ShelfWise API
+---
+
+ShelfWise uses conventional HTTP status codes to indicate success or failure of API requests.
+
+## Error response format
+
+All error responses follow a consistent JSON structure:
+
+```json
+{
+  "message": "Human-readable error message",
+  "errors": {
+    "field_name": [
+      "Detailed validation error for this field"
+    ]
+  }
+}
+```
+
+## HTTP status codes
+
+### 2xx Success
+
+| Status | Description |
+|--------|-------------|
+| `200 OK` | Request succeeded |
+| `201 Created` | Resource created successfully |
+| `204 No Content` | Request succeeded with no response body (e.g., DELETE) |
+
+### 4xx Client errors
+
+| Status | Description | Common causes |
+|--------|-------------|---------------|
+| `400 Bad Request` | Invalid request format | Malformed JSON, invalid data types |
+| `401 Unauthorized` | Missing or invalid authentication | No API token, expired token |
+| `403 Forbidden` | Insufficient permissions | User lacks required role/ability |
+| `404 Not Found` | Resource doesn't exist | Invalid ID, deleted resource |
+| `422 Unprocessable Entity` | Validation failed | Missing required fields, invalid values |
+| `429 Too Many Requests` | Rate limit exceeded | Slow down API calls |
+
+### 5xx Server errors
+
+| Status | Description | Action |
+|--------|-------------|--------|
+| `500 Internal Server Error` | Unexpected server error | Retry with exponential backoff |
+| `503 Service Unavailable` | Service temporarily unavailable | Maintenance mode, retry later |
+
+## Validation errors (422)
+
+Validation errors return detailed field-level error messages:
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "name": [
+      "The name field is required."
+    ],
+    "email": [
+      "The email must be a valid email address.",
+      "The email has already been taken."
+    ],
+    "price": [
+      "The price must be greater than 0."
+    ]
+  }
+}
+```
+
+### Common validation errors
+
+<Accordion title="Required field missing">
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "name": ["The name field is required."]
+  }
+}
+```
+
+**Solution:** Include all required fields in your request.
+</Accordion>
+
+<Accordion title="Invalid data type">
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "quantity": ["The quantity must be an integer."]
+  }
+}
+```
+
+**Solution:** Ensure field values match the expected data type.
+</Accordion>
+
+<Accordion title="Unique constraint violation">
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "sku": ["The sku has already been taken."]
+  }
+}
+```
+
+**Solution:** Use a unique value for fields with uniqueness constraints.
+</Accordion>
+
+<Accordion title="Invalid foreign key reference">
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "product_id": ["The selected product id is invalid."]
+  }
+}
+```
+
+**Solution:** Verify the referenced resource exists and belongs to your tenant.
+</Accordion>
+
+## Authentication errors (401)
+
+Returned when authentication credentials are missing or invalid:
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**Common causes:**
+- Missing `Authorization` header
+- Invalid or expired API token
+- Token format error (should be `Bearer YOUR_TOKEN`)
+
+**Solution:** See [Authentication](/api/authentication) for proper token usage.
+
+## Authorization errors (403)
+
+Returned when the authenticated user lacks permission:
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+**Common causes:**
+- User role lacks required permission level
+- API token missing required ability/scope
+- User account suspended or inactive
+- Resource belongs to different tenant
+
+**Solution:** Verify user permissions in [User roles](/configuration/user-roles).
+
+## Tenant limit errors (422)
+
+Returned when a tenant exceeds their subscription limits:
+
+```json
+{
+  "message": "You have reached the maximum number of shops allowed for your subscription plan."
+}
+```
+
+**Resource limits:**
+- Number of shops
+- Number of users
+- Number of products
+- Storage space
+
+**Solution:** Upgrade subscription plan or contact support.
+
+## Not found errors (404)
+
+Returned when a resource doesn't exist:
+
+```json
+{
+  "message": "No query results for model [App\\Models\\Product]."
+}
+```
+
+**Common causes:**
+- Invalid resource ID
+- Resource deleted
+- Resource belongs to different tenant (auto-filtered)
+- Typo in endpoint URL
+
+## Payment gateway errors
+
+Returned when payment processing fails:
+
+```json
+{
+  "message": "Invalid payment gateway: invalid_gateway"
+}
+```
+
+**Supported gateways:**
+- `paystack`
+- `flutterwave`
+- `opay`
+- `cryptocurrency`
+
+## Stock availability errors
+
+Returned when attempting to sell unavailable stock:
+
+```json
+{
+  "message": "Insufficient stock for variant: Product Name (Variant)",
+  "errors": {
+    "variant_id": [
+      "Only 5 units available, requested 10"
+    ]
+  }
+}
+```
+
+**Solution:** Check stock availability before creating orders.
+
+## Rate limiting (429)
+
+When you exceed the rate limit of 60 requests per minute:
+
+```json
+{
+  "message": "Too Many Requests"
+}
+```
+
+**Response headers:**
+```
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1234567890
+Retry-After: 30
+```
+
+**Solution:** Implement exponential backoff and respect the `Retry-After` header.
+
+## Server errors (500)
+
+Unexpected server errors return a generic message:
+
+```json
+{
+  "message": "Server Error"
+}
+```
+
+<Note>
+  In production, detailed error messages are hidden for security. Check server logs for details.
+</Note>
+
+**Recovery strategy:**
+1. Retry the request after a delay
+2. Implement exponential backoff (1s, 2s, 4s, 8s...)
+3. Contact support if errors persist
+
+## Error handling best practices
+
+<Steps>
+  <Step title="Check status code first">
+    Always check the HTTP status code before parsing the response body:
+
+    ```javascript
+    if (response.status === 422) {
+      // Handle validation errors
+      const { errors } = await response.json();
+    }
+    ```
+  </Step>
+
+  <Step title="Display field-level errors">
+    Show validation errors next to the relevant form fields:
+
+    ```javascript
+    const errors = {
+      name: ["The name field is required."],
+      email: ["The email has already been taken."]
+    };
+
+    // Display errors in your UI
+    Object.entries(errors).forEach(([field, messages]) => {
+      showFieldError(field, messages.join(', '));
+    });
+    ```
+  </Step>
+
+  <Step title="Implement retry logic">
+    Retry failed requests with exponential backoff:
+
+    ```javascript
+    async function fetchWithRetry(url, options, maxRetries = 3) {
+      for (let i = 0; i < maxRetries; i++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+          
+          if (response.status >= 500) {
+            // Exponential backoff: 1s, 2s, 4s
+            await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+            continue;
+          }
+          
+          return response; // Don't retry client errors
+        } catch (error) {
+          if (i === maxRetries - 1) throw error;
+        }
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Log errors for debugging">
+    Log API errors for troubleshooting:
+
+    ```javascript
+    try {
+      const response = await fetch('/api/products', { ... });
+      if (!response.ok) {
+        const error = await response.json();
+        console.error('API Error:', {
+          status: response.status,
+          url: response.url,
+          message: error.message,
+          errors: error.errors
+        });
+      }
+    } catch (error) {
+      console.error('Network Error:', error);
+    }
+    ```
+  </Step>
+</Steps>
+
+## Multi-tenancy error scenarios
+
+<Warning>
+  Resources are automatically scoped to your tenant. Attempting to access another tenant's resources returns 404, not 403.
+</Warning>
+
+```bash
+# This product belongs to a different tenant
+curl -X GET https://your-domain.com/api/products/other-tenant-id \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Response: 404 Not Found
+{
+  "message": "No query results for model [App\\Models\\Product]."
+}
+```
+
+This prevents leaking information about other tenants' data.
+
+## Testing error scenarios
+
+When testing your integration, verify you handle these scenarios:
+
+- [ ] Invalid API token (401)
+- [ ] Insufficient permissions (403)
+- [ ] Missing required fields (422)
+- [ ] Invalid data types (422)
+- [ ] Resource not found (404)
+- [ ] Duplicate unique values (422)
+- [ ] Insufficient stock (422)
+- [ ] Rate limit exceeded (429)
+- [ ] Server errors (500)
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" href="/api/authentication" icon="key">
+    Learn how to authenticate API requests
+  </Card>
+  <Card title="Products API" href="/api/products" icon="box">
+    Explore the Products API endpoints
+  </Card>
+</CardGroup>

@@ -1,0 +1,194 @@
+---
+title: Welcome to ShelfWise
+description: A powerful multi-tenant inventory management and POS SaaS platform built with Laravel and React
+---
+
+# Welcome to ShelfWise
+
+ShelfWise is a comprehensive multi-tenant inventory management and Point of Sale (POS) SaaS platform designed for modern retail businesses, restaurants, pharmacies, and service-based operations.
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Get up and running in minutes with our step-by-step guide
+  </Card>
+  <Card title="Installation" icon="server" href="/installation">
+    Set up ShelfWise on your server with detailed instructions
+  </Card>
+  <Card title="Multi-tenancy" icon="building" href="/configuration/multi-tenancy">
+    Learn about multi-tenant architecture and data isolation
+  </Card>
+  <Card title="API reference" icon="code" href="/api/authentication">
+    Explore the complete API documentation
+  </Card>
+</CardGroup>
+
+## What is ShelfWise?
+
+ShelfWise is a full-featured inventory management system that combines powerful backend logic with a modern, responsive user interface. Built on Laravel 12 and React 19 with Inertia.js, it provides a seamless single-page application experience with the robustness of server-side rendering.
+
+### Key features
+
+<CardGroup cols={3}>
+  <Card title="Multi-tenant architecture" icon="users">
+    Complete tenant isolation with dedicated data spaces for each business
+  </Card>
+  <Card title="Point of Sale" icon="cash-register">
+    Fast, offline-capable POS system with barcode scanning and receipt printing
+  </Card>
+  <Card title="Inventory management" icon="boxes-stacked">
+    Track stock levels, variants, packaging types, and reorder alerts
+  </Card>
+  <Card title="Order management" icon="shopping-cart">
+    Handle POS sales, customer orders, returns, and refunds
+  </Card>
+  <Card title="E-commerce storefront" icon="store">
+    Built-in storefront with cart, checkout, and payment gateway integration
+  </Card>
+  <Card title="Payroll system" icon="money-bill-wave">
+    Comprehensive payroll with tax calculations, wage advances, and timesheets
+  </Card>
+  <Card title="Reporting & analytics" icon="chart-line">
+    Sales reports, inventory analytics, financial summaries, and exports
+  </Card>
+  <Card title="Supplier network" icon="truck">
+    Connect with suppliers, browse catalogs, and manage purchase orders
+  </Card>
+  <Card title="Staff management" icon="id-badge">
+    Role-based access control with 8-level authorization hierarchy
+  </Card>
+</CardGroup>
+
+## Architecture overview
+
+ShelfWise is built with modern technologies and best practices:
+
+### Backend stack
+
+- **Laravel 12** - PHP 8.2+ framework with service layer architecture
+- **Inertia.js 2.0** - Server-side routing with client-side rendering
+- **Laravel Fortify** - Authentication with 2FA support
+- **Laravel Sanctum** - API token authentication
+- **SQLite/MySQL** - Flexible database support
+- **Queue system** - Background job processing for heavy operations
+
+### Frontend stack
+
+- **React 19** - Modern UI with hooks and concurrent features
+- **TypeScript** - Type-safe development
+- **Tailwind CSS 4** - Utility-first styling
+- **Radix UI** - Accessible component primitives
+- **ApexCharts** - Interactive data visualizations
+- **Vite 7** - Lightning-fast build tooling
+
+### Core integrations
+
+<CardGroup cols={2}>
+  <Card title="Payment gateways" icon="credit-card">
+    Paystack, Flutterwave, OPay, and cryptocurrency support
+  </Card>
+  <Card title="Export & reporting" icon="file-excel">
+    Excel exports with Maatwebsite/Excel and PDF generation with DomPDF
+  </Card>
+  <Card title="Barcode scanning" icon="barcode">
+    HTML5 QR code reader with JsBarcode generation
+  </Card>
+  <Card title="Offline POS" icon="wifi-slash">
+    Service worker sync for disconnected operations
+  </Card>
+</CardGroup>
+
+## Multi-tenant architecture
+
+ShelfWise implements robust multi-tenancy with complete data isolation:
+
+<Steps>
+  <Step title="Tenant registration">
+    Each business creates a tenant account with owner credentials
+  </Step>
+  <Step title="Shop creation">
+    Tenants can create multiple shops with different types (retail, restaurant, pharmacy)
+  </Step>
+  <Step title="Data isolation">
+    All queries automatically filter by `tenant_id` using global scopes
+  </Step>
+  <Step title="Role hierarchy">
+    8-level authorization from Super Admin (999) to Cashier (30)
+  </Step>
+</Steps>
+
+<Note>
+Every database query in ShelfWise automatically filters by `tenant_id` using the `BelongsToTenant` trait and global scopes, ensuring complete data isolation between tenants.
+</Note>
+
+## Use cases
+
+ShelfWise adapts to various business models:
+
+### Retail stores
+- Product catalog with variants (size, color, style)
+- Packaging breakdown (cartons, packs, loose items)
+- Barcode scanning and label printing
+- Customer loyalty and credit management
+
+### Restaurants
+- Menu management with modifiers and add-ons
+- Table service and order tracking
+- Kitchen display integration
+- Ingredient inventory tracking
+
+### Pharmacies
+- Batch and expiry date tracking
+- Regulatory compliance features
+- Prescription management
+- Controlled substance monitoring
+
+### Service businesses
+- Service catalog with variants and add-ons
+- Appointment scheduling with FullCalendar
+- Staff commission tracking
+- Customer booking system
+
+## Development philosophy
+
+<CardGroup cols={2}>
+  <Card title="Service layer pattern" icon="layer-group">
+    Business logic lives in dedicated service classes, keeping controllers thin
+  </Card>
+  <Card title="Policy-based authorization" icon="shield-halved">
+    Laravel policies handle all authorization logic, not form requests
+  </Card>
+  <Card title="Type safety" icon="check-double">
+    Strict TypeScript with shared type definitions across the application
+  </Card>
+  <Card title="Audit trails" icon="clock-rotate-left">
+    Stock movements, payroll changes, and financial transactions are fully auditable
+  </Card>
+</CardGroup>
+
+<Warning>
+ShelfWise uses UUID primary keys for all models. Never assume auto-incrementing integer IDs.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start guide" icon="play" href="/quickstart">
+    Create your first shop, add products, and make a sale
+  </Card>
+  <Card title="Installation guide" icon="download" href="/installation">
+    Deploy ShelfWise on your own server
+  </Card>
+</CardGroup>
+
+## Community and support
+
+ShelfWise is actively developed and maintained. For questions, feature requests, or bug reports:
+
+- **GitHub Issues** - Report bugs and request features
+- **Documentation** - Comprehensive guides and API reference
+- **Discord Community** - Join discussions with other users
+- **Email Support** - Contact the development team
+
+<Note>
+ShelfWise is licensed under the MIT License. You're free to use, modify, and distribute it for commercial and personal projects.
+</Note>
