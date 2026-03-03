@@ -1,0 +1,104 @@
+{
+  "projectType": "saas",
+  "projectName": "ShelfWise",
+  "projectDescription": "Full-featured multi-tenant inventory management and POS system with e-commerce capabilities",
+  "theme": "linden",
+  "primaryColor": "#3B82F6",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/inventory-management",
+              "features/pos-system",
+              "features/orders-and-sales",
+              "features/customer-management",
+              "features/supplier-management",
+              "features/payroll-system",
+              "features/storefront"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/multi-tenancy",
+              "configuration/shops-and-locations",
+              "configuration/tax-settings",
+              "configuration/user-roles"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/stock-movements",
+              "advanced/reports-and-analytics",
+              "advanced/approvals-workflow",
+              "advanced/integration-guide"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "api/authentication",
+              "api/errors"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/products",
+              "api/orders",
+              "api/customers",
+              "api/inventory"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-tenant inventory management",
+    "Point of Sale (POS) system",
+    "Order and sales management",
+    "Customer and supplier management",
+    "Comprehensive payroll system",
+    "E-commerce storefront",
+    "Stock movement tracking",
+    "Tax calculation and management",
+    "Role-based access control",
+    "Purchase order management",
+    "Reports and analytics",
+    "Approval workflows"
+  ],
+  "publicApiSurface": [
+    "ProductService",
+    "OrderService",
+    "CustomerService",
+    "POSService",
+    "StockMovementService",
+    "PayrollService",
+    "StorefrontService",
+    "SupplierService",
+    "TaxCalculationService",
+    "CartService",
+    "CheckoutService"
+  ]
+}
